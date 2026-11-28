@@ -16,6 +16,7 @@
 #include <condition_variable>
 #include <GLFW/glfw3.h>
 #include <vector>
+#include "opengl/texture_render_target.h"
 
 class Player
 {
@@ -29,7 +30,7 @@ class Player
 		};
 
 	private:
-		GLuint m_framebuffer;
+		TextureRenderTarget m_render_target;
 		size_t m_video_texture_id;
 		GLuint m_video_textures[2];
 		glm::uvec2 m_texture_sizes[2];

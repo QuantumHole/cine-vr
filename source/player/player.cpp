@@ -47,7 +47,7 @@ static void* get_proc_address(void* ctx __attribute__((unused)), const char* nam
 }
 
 Player::Player(void) :
-	m_framebuffer(0),
+	m_render_target(),
 	m_video_texture_id(0),
 	m_video_textures{0, 0},
 	m_texture_sizes{glm::uvec2(0, 0), glm::uvec2(0, 0)},
@@ -122,11 +122,6 @@ void Player::render_thread(void)
 
 		if ((target_size.x > 0) && (target_size.y > 0))
 		{
-			if (m_framebuffer == 0)
-			{
-				glGenFramebuffers(1, &m_framebuffer);
-			}
-
 			if ((m_texture_sizes[target_index].x != target_size.x) ||
 			    (m_texture_sizes[target_index].y != target_size.y))
 			{
@@ -139,17 +134,13 @@ void Player::render_thread(void)
 				m_texture_sizes[target_index] = target_size;
 			}
 
-			glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
-			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-			                       m_video_textures[target_index], 0);
-
-			if ((glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) &&
+			if (m_render_target.attach_texture(m_video_textures[target_index], target_size) &&
 			    (mpv_render_context_update(m_render) & MPV_RENDER_UPDATE_FRAME))
 			{
 				mpv_opengl_fbo mpv_fbo{
-					static_cast<int>(m_framebuffer),
-					static_cast<int>(target_size.x),
-					static_cast<int>(target_size.y),
+					static_cast<int>(m_render_target.id()),
+					static_cast<int>(m_render_target.size().x),
+					static_cast<int>(m_render_target.size().y),
 					0
 				};
 				mpv_render_param params_fbo[] = {
@@ -173,8 +164,7 @@ void Player::render_thread(void)
 		}
 	}
 
-	glDeleteFramebuffers(1, &m_framebuffer);
-	m_framebuffer = 0;
+	m_render_target.remove();
 	glfwMakeContextCurrent(nullptr);
 }
 
@@ -242,7 +232,7 @@ void Player::begin_frame(void)
 			glDeleteSync(m_render_fence);
 			m_render_fence = nullptr;
 			RenderManager::instance().texture(m_video_texture_id).set_video_target_id(
-				m_video_textures[m_display_texture_index], m_size);
+				m_render_target.texture(), m_render_target.size());
 			m_wakeup_cv.notify_one();
 		}
 	}
@@ -569,7 +559,7 @@ void Player::close(void)
 
 	m_initialized = false;
 	m_playing = false;
-	m_framebuffer = 0;
+	m_render_target.remove();
 	m_size = glm::uvec2(0, 0);
 	m_texture_sizes[0] = glm::uvec2(0, 0);
 	m_texture_sizes[1] = glm::uvec2(0, 0);

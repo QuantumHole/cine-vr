@@ -676,8 +676,9 @@ int Application::run(void)
 		for (vr::Hmd_Eye eye : Eyes())
 		{
 			Framebuffer& fb = m_framebuffer[eye];
-			fb.bind(GL_FRAMEBUFFER);
-			glViewport(0, 0, static_cast<GLsizei>(fb.size().x), static_cast<GLsizei>(fb.size().y));
+			RenderTarget& target = fb;
+			target.bind(GL_FRAMEBUFFER);
+			glViewport(0, 0, static_cast<GLsizei>(target.size().x), static_cast<GLsizei>(target.size().y));
 			glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 			glPointSize(8.0f);
@@ -720,13 +721,14 @@ int Application::run(void)
 			}
 			scene_shader.deactivate();
 
-			fb.unbind(GL_FRAMEBUFFER);
+			target.unbind(GL_FRAMEBUFFER);
 		} // eyes
 
 		// Submit textures to compositor
 		for (vr::Hmd_Eye eye : Eyes())
 		{
-			m_vr.submit(eye, m_framebuffer[eye].texture());
+			const RenderTarget& target = m_framebuffer[eye];
+			m_vr.submit(eye, target.texture());
 		}
 
 		// blit left eye RT to GLFW window for debug
@@ -734,11 +736,11 @@ int Application::run(void)
 		int h;
 		glfwGetFramebufferSize(m_window, &w, &h);
 		glViewport(0, 0, w, h);
-		Framebuffer& fb = *m_framebuffer.begin();
-		fb.bind(GL_READ_FRAMEBUFFER);
-		fb.unbind(GL_DRAW_FRAMEBUFFER);
-		glBlitFramebuffer(0, 0, static_cast<GLint>(fb.size().x), static_cast<GLint>(fb.size().y), 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-		fb.unbind(GL_READ_FRAMEBUFFER);
+		RenderTarget& target = *m_framebuffer.begin();
+		target.bind(GL_READ_FRAMEBUFFER);
+		target.unbind(GL_DRAW_FRAMEBUFFER);
+		glBlitFramebuffer(0, 0, static_cast<GLint>(target.size().x), static_cast<GLint>(target.size().y), 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		target.unbind(GL_READ_FRAMEBUFFER);
 
 		glfwSwapBuffers(m_window);
 

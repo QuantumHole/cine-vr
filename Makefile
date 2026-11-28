@@ -35,6 +35,7 @@ OBJECTS := \
 	$(BUILD_DIR)/projection.o \
 	$(BUILD_DIR)/render_manager.o \
 	$(BUILD_DIR)/render_model.o \
+	$(BUILD_DIR)/render_target.o \
 	$(BUILD_DIR)/resource_manager.o \
 	$(BUILD_DIR)/scroll_panel.o \
 	$(BUILD_DIR)/shader_set.o \
@@ -45,6 +46,7 @@ OBJECTS := \
 	$(BUILD_DIR)/sqlitedb.o \
 	$(BUILD_DIR)/string_tools.o \
 	$(BUILD_DIR)/texture.o \
+	$(BUILD_DIR)/texture_render_target.o \
 	$(BUILD_DIR)/thumbnail_generator.o \
 	$(BUILD_DIR)/thumbnail_store.o \
 	$(BUILD_DIR)/toggle_button.o \
