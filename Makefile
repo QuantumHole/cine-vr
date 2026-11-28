@@ -20,6 +20,7 @@ OBJECTS := \
 	$(BUILD_DIR)/file_system.o \
 	$(BUILD_DIR)/font_renderer.o \
 	$(BUILD_DIR)/framebuffer.o \
+	$(BUILD_DIR)/gl_context.o \
 	$(BUILD_DIR)/graphics_svg.o \
 	$(BUILD_DIR)/image_data.o \
 	$(BUILD_DIR)/line_panel.o \

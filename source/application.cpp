@@ -7,6 +7,7 @@
 #include "util/resource_manager.h"
 
 #include <iostream>
+#include <GLFW/glfw3.h>
 
 typedef EnumIterator<vr::Hmd_Eye, vr::Eye_Left, vr::Eye_Right> Eyes;
 
@@ -17,6 +18,7 @@ Application::Application(void) :
 	m_app_name("cine-vr"),
 	m_database(m_app_name),
 	m_Running(true),
+	m_main_context(),
 	m_window(nullptr),
 	m_vr(),
 	m_scene_shader(0),
@@ -206,6 +208,7 @@ void Application::setup_shader(const ShaderSet& shader, const vr::Hmd_Eye eye)
 	shader.set_uniform("diffuse0", 0);
 	shader.set_uniform("texture_offset", offset);
 	shader.set_uniform("texture_scale", scale);
+
 	if (m_projection.tiling() == Projection::TILE_CUBE_MAP_STEREO)
 	{
 		const bool primary_eye = m_projection.mono() ||
@@ -346,7 +349,7 @@ void Application::player_open_file(const std::string& file_name)
 	}
 	else if (fs.is_video(ext))
 	{
-		m_player.open_file(file_name, m_window, m_video_texture);
+		m_player.open_file(file_name, m_main_context, m_video_texture);
 		m_menu.set_playable(true);
 		m_source = SOURCE_VIDEO;
 
@@ -505,7 +508,9 @@ int Application::run(void)
 		glfwTerminate();
 		return -1;
 	}
-	glfwMakeContextCurrent(m_window);
+	m_main_context.set_window(m_window);
+	m_main_context.make_current();
+
 	glfwSetFramebufferSizeCallback(m_window, framebuffer_size_callback);
 
 	// Initialize OpenVR

@@ -40,10 +40,9 @@ static std::string node_string(const mpv_node* node)
 }
 
 // Returns the address of the specified function (name) for the given context (ctx)
-static void* get_proc_address(void* ctx __attribute__((unused)), const char* name)
+static void* get_proc_address(void* context, const char* name)
 {
-	glfwGetCurrentContext();
-	return reinterpret_cast<void*>(glfwGetProcAddress(name));
+	return GLContext::get_proc_address(context, name);
 }
 
 Player::Player(void) :
@@ -65,8 +64,8 @@ Player::Player(void) :
 	m_wakeup(false),
 	m_wakeup_mutex(),
 	m_wakeup_cv(),
-	m_window(nullptr),
-	m_render_window(nullptr),
+	m_main_context(nullptr),
+	m_render_context(),
 	m_context(mpv_create()),
 	m_render(nullptr),
 	m_initialized(false)
@@ -89,7 +88,7 @@ void Player::thread_starter(Player* player)
 
 void Player::render_thread(void)
 {
-	glfwMakeContextCurrent(m_render_window);
+	m_render_context.make_current();
 
 	while (m_thread_running.load())
 	{
@@ -148,10 +147,7 @@ void Player::render_thread(void)
 					{MPV_RENDER_PARAM_INVALID, nullptr}
 				};
 
-				// culling needs to be be disabled or only a black rectangle is rendered
-				// glDisable(GL_CULL_FACE);
 				mpv_render_context_render(m_render, params_fbo);
-				// glEnable(GL_CULL_FACE);
 
 				GLsync render_fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 				glFlush();
@@ -165,7 +161,8 @@ void Player::render_thread(void)
 	}
 
 	m_render_target.remove();
-	glfwMakeContextCurrent(nullptr);
+	m_render_context.release();
+	m_render_target.remove();
 }
 
 void Player::start_render_thread(void)
@@ -409,11 +406,11 @@ void Player::set_option(const std::string& key, const std::string& value) const
 	}
 }
 
-void Player::open_file(const std::string& file_name, GLFWwindow* window, const size_t video_texture_id)
+void Player::open_file(const std::string& file_name, GLContext& main_context, const size_t video_texture_id)
 {
-	m_window = window;
+	m_main_context = &main_context;
 	m_video_texture_id = video_texture_id;
-	glfwMakeContextCurrent(m_window);
+	m_main_context->make_current();
 
 	if (!m_context)
 	{
@@ -473,18 +470,15 @@ void Player::open_file(const std::string& file_name, GLFWwindow* window, const s
 			throw std::runtime_error("Error: mpv_render_context_create failed");
 		}
 
-		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-		m_render_window = glfwCreateWindow(1, 1, "Cine-VR render", nullptr, m_window);
-		glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
-
-		if (!m_render_window)
+		if (!m_render_context.create_shared(*m_main_context, "Cine-VR render"))
 		{
-			mpv_render_context_free(m_render);
-			m_render = nullptr;
-			mpv_terminate_destroy(m_context);
-			m_context = nullptr;
 			throw std::runtime_error("failed creating shared render context");
 		}
+
+		m_render_context.make_current();
+		mpv_render_context_create(&m_render, m_context, params);
+		mpv_render_context_set_update_callback(m_render, on_render_update, this);
+		m_main_context->make_current();
 
 		mpv_render_context_set_update_callback(m_render, on_render_update, this);
 
@@ -518,6 +512,8 @@ void Player::close(void)
 
 	if (m_render)
 	{
+		m_render_context.make_current();
+		mpv_render_context_set_update_callback(m_render, nullptr, nullptr);
 		mpv_render_context_free(m_render);
 		m_render = nullptr;
 	}
@@ -528,15 +524,11 @@ void Player::close(void)
 		m_context = nullptr;
 	}
 
-	if (m_render_window)
-	{
-		glfwDestroyWindow(m_render_window);
-		m_render_window = nullptr;
-	}
+	m_render_context.remove();
 
 	if (m_video_textures[0] || m_video_textures[1])
 	{
-		glfwMakeContextCurrent(m_window);
+		m_main_context->make_current();
 		for (GLsync& fence : m_texture_read_fences)
 		{
 			if (fence)

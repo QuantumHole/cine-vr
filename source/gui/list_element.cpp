@@ -28,8 +28,8 @@ size_t ListElement::create_thumbnail_label(const std::string& text, const bool a
 	const float bottom = top_half ? border : -0.5f;
 	const float band_height = top - bottom;
 	const size_t max_text_width = static_cast<size_t>(std::round(
-		static_cast<float>(LinePanel::texture_width) * static_cast<float>(FontRenderer::font_size) /
-		static_cast<float>(LinePanel::line_height) / band_height));
+														  static_cast<float>(LinePanel::texture_width) * static_cast<float>(FontRenderer::font_size) /
+														  static_cast<float>(LinePanel::line_height) / band_height));
 	const size_t visible_width = std::min(glyph_width, max_text_width);
 	const size_t texture_width = std::max<size_t>(1, visible_width);
 	std::vector<uint8_t> image(texture_width * FontRenderer::font_size* sizeof(uint32_t), 0);

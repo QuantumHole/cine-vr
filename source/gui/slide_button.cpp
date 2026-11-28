@@ -12,6 +12,7 @@ static const float slide_value_epsilon = 1e-5f;
 static float quantize_slide_value(const float value, const float min, const float max, const float step)
 {
 	const float clamped_value = std::min(std::max(value, min), max);
+
 	if (step <= 0.0f)
 	{
 		return clamped_value;
@@ -100,6 +101,7 @@ bool SlideButton::update_on_interaction(const Panel::intersection_t isec, const 
 		y = (global_y - y0) / (y1 - y0);                   // relative position on slide bar
 
 		const float slide_pos = quantize_slide_value(m_slide_min + y * (m_slide_max - m_slide_min), m_slide_min, m_slide_max, m_slide_step);
+
 		if (fabsf(slide_pos - m_slide_pos) > slide_value_epsilon)
 		{
 			m_slide_pos = slide_pos;
@@ -111,7 +113,8 @@ bool SlideButton::update_on_interaction(const Panel::intersection_t isec, const 
 		}
 
 		const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-		if (fabsf(m_slide_pos - m_slide_reported) > slide_value_epsilon && now - m_last_report_time >= std::chrono::milliseconds(100))
+
+		if ((fabsf(m_slide_pos - m_slide_reported) > slide_value_epsilon) && (now - m_last_report_time >= std::chrono::milliseconds(100)))
 		{
 			m_slide_reported = m_slide_pos;
 			m_last_report_time = now;

@@ -5,6 +5,9 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
+#include "opengl/gl_context.h"
+#include "opengl/texture_render_target.h"
+
 #include <mpv/client.h>
 #include <glm/glm.hpp>
 #include <GL/gl.h>
@@ -14,9 +17,7 @@
 #include <mutex>
 #include <atomic>
 #include <condition_variable>
-#include <GLFW/glfw3.h>
 #include <vector>
-#include "opengl/texture_render_target.h"
 
 class Player
 {
@@ -50,8 +51,8 @@ class Player
 		std::mutex m_wakeup_mutex;
 		std::condition_variable m_wakeup_cv;
 
-		GLFWwindow* m_window;
-		GLFWwindow* m_render_window;
+		GLContext* m_main_context;
+		GLContext m_render_context;
 		struct mpv_handle* m_context;
 		struct mpv_render_context* m_render;
 		bool m_initialized;
@@ -73,7 +74,7 @@ class Player
 		explicit Player(void);
 		~Player(void);
 
-		void open_file(const std::string& file_name, GLFWwindow* window, const size_t video_texture_id);
+		void open_file(const std::string& file_name, GLContext& main_context, const size_t video_texture_id);
 		void close(void);
 		void play(void);
 		void pause(void);
