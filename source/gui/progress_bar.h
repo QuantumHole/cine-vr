@@ -13,6 +13,7 @@ class ProgressBar : public Panel
 	private:
 		float m_progress_max;
 		float m_progress_pos;
+		float m_requested_position;
 		RenderManager& m_renderer;
 		size_t m_background_renderable;
 		size_t m_cursor_renderable;
@@ -67,8 +68,9 @@ class ProgressBar : public Panel
 		void set_pos(const float pos);
 
 		float position(void) const;
+		float requested_position(void) const;
 		void update_state(void) override;
-		bool update_on_interaction(const Panel::intersection_t isec, const OpenVRInterface::input_state_t& input) override;
+		bool update_on_interaction(const Panel::intersection_t isec, const UiInput& input) override;
 		void draw(void) const override;
 };
 

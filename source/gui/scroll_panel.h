@@ -24,7 +24,7 @@ class ScrollPanel : public Panel
 
 		virtual void draw(void) const override;
 
-		virtual bool update_on_interaction(const intersection_t isec, const OpenVRInterface::input_state_t& input) override;
+		virtual bool update_on_interaction(const intersection_t isec, const UiInput& input) override;
 };
 
 #endif

@@ -8,7 +8,7 @@
 #include "action.h"
 #include "opengl/texture.h"
 #include "opengl/vertex.h"
-#include "util/openvr_interface.h"
+#include "ui_input.h"
 #include <vector>
 
 class ShapeSet;
@@ -55,8 +55,8 @@ class Panel
 		virtual void draw(void) const;
 
 		virtual void update_state(void);
-		virtual intersection_t intersection(const glm::mat4& pose) const;
-		virtual bool update_on_interaction(const intersection_t isec, const OpenVRInterface::input_state_t& input);
+		virtual intersection_t intersection(const UiInput& input) const;
+		virtual bool update_on_interaction(const intersection_t isec, const UiInput& input);
 };
 
 #endif

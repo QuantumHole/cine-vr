@@ -29,6 +29,7 @@ ProgressBar::ProgressBar(
 	Panel(action),
 	m_progress_max(max),
 	m_progress_pos(pos),
+	m_requested_position(pos),
 	m_renderer(RenderManager::instance()),
 	m_background_renderable(0),
 	m_cursor_renderable(0),
@@ -163,6 +164,11 @@ void ProgressBar::set_max(const float max)
 void ProgressBar::set_pos(const float pos)
 {
 	m_progress_pos = pos;
+}
+
+float ProgressBar::requested_position(void) const
+{
+	return m_requested_position;
 }
 
 void ProgressBar::set_cursor_position(void)
@@ -383,7 +389,7 @@ void ProgressBar::update_state(void)
 	set_cursor_position();
 }
 
-bool ProgressBar::update_on_interaction(const intersection_t isec, const OpenVRInterface::input_state_t& input)
+bool ProgressBar::update_on_interaction(const intersection_t isec, const UiInput& input)
 {
 	if (isec.hit && (m_progress_max > 0.0f))
 	{
@@ -399,11 +405,10 @@ bool ProgressBar::update_on_interaction(const intersection_t isec, const OpenVRI
 		}
 	}
 
-	if (input.trigger.button.released && isec.hit)
+	if (input.released && isec.hit)
 	{
-		const float step = m_progress_max * isec.local.x - m_progress_pos;
-		Application::instance().player().jump(step);
+		m_requested_position = m_progress_max * isec.local.x;
 	}
 
-	return input.trigger.button.released && isec.hit;
+	return input.released && isec.hit;
 }

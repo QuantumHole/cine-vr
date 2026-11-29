@@ -27,6 +27,7 @@ OBJECTS := \
 	$(BUILD_DIR)/list_element.o \
 	$(BUILD_DIR)/main.o \
 	$(BUILD_DIR)/menu.o \
+	$(BUILD_DIR)/menu_command_handler.o \
 	$(BUILD_DIR)/node_css.o \
 	$(BUILD_DIR)/node_xml.o \
 	$(BUILD_DIR)/openvr_interface.o \

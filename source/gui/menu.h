@@ -6,7 +6,8 @@
 #define MENU_H
 
 #include "line_panel.h"
-#include "util/openvr_interface.h"
+#include "ui_input.h"
+#include "menu_command_handler.h"
 #include "font_renderer.h"
 #include "database/thumbnail_generator.h"
 #include <map>
@@ -29,6 +30,7 @@ class Menu
 		menu_t;
 
 		std::map<action_t, Panel*> m_panel;
+		MenuCommandHandler& m_commands;
 		Shape m_points;
 		menu_t m_submenu;
 		glm::mat4 m_hmd_pose;
@@ -68,7 +70,7 @@ class Menu
 		void handle_button_action(const action_t action);
 
 	public:
-		Menu(void);
+		explicit Menu(MenuCommandHandler& commands);
 		~Menu(void);
 
 		bool active(void) const;
@@ -76,7 +78,7 @@ class Menu
 		void init(void);
 		void clear(void);
 		void set_playable(const bool playable);
-		void checkMenuInteraction(const glm::mat4& controller, const glm::mat4& hmd, const OpenVRInterface::input_state_t& input);
+		void process_input(const glm::mat4& hmd, const UiInput& input);
 		void draw(void) const;
 };
 

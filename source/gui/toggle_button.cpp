@@ -15,9 +15,9 @@ ToggleButton::~ToggleButton(void)
 {
 }
 
-bool ToggleButton::update_on_interaction(const Panel::intersection_t isec, const OpenVRInterface::input_state_t& input)
+bool ToggleButton::update_on_interaction(const Panel::intersection_t isec, const UiInput& input)
 {
-	if (input.trigger.button.released && isec.hit)
+	if (input.released && isec.hit)
 	{
 		m_active = !m_active;
 		return true;

@@ -20,7 +20,7 @@
 #include "opengl/gl_context.h"
 
 /** main application class */
-class Application
+class Application : public MenuCommandHandler
 {
 	private:
 		/** type of the currently displayed content. */
@@ -90,7 +90,7 @@ class Application
 		static Application& instance(void);
 
 		/** destructor. */
-		~Application(void);
+		~Application(void) override;
 
 		/** application name:
 		 * @return application name.
@@ -156,6 +156,7 @@ class Application
 
 		/** updates the projection settings. */
 		void update_projection(void);
+		void execute_menu_command(const action_t action, const std::string& argument, const float value) override;
 };
 
 #endif

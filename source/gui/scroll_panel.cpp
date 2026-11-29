@@ -51,9 +51,9 @@ void ScrollPanel::draw(void) const
 	shader.set_uniform("texture_scale", glm::vec2(1.0f, 1.0f));
 }
 
-bool ScrollPanel::update_on_interaction(const intersection_t isec, const OpenVRInterface::input_state_t& input)
+bool ScrollPanel::update_on_interaction(const intersection_t isec, const UiInput& input)
 {
-	const float length = glm::length(input.pad.position);
+	const float length = glm::length(input.axis);
 	const unsigned int scroll_speed = 5;
 
 	if (isec.hit && (length > 0.5f))
@@ -62,20 +62,20 @@ bool ScrollPanel::update_on_interaction(const intersection_t isec, const OpenVRI
 		const glm::uvec2 max_offset(ts.x > m_tex_view.x ? ts.x - m_tex_view.x : 0,
 		                            ts.y > m_tex_view.y ? ts.y - m_tex_view.y : 0);
 
-		if (input.pad.position.x > 0.5f)
+		if (input.axis.x > 0.5f)
 		{
 			m_tex_offset.x = std::min(m_tex_offset.x + scroll_speed, max_offset.x);
 		}
-		else if ((input.pad.position.x < -0.5f) && (m_tex_offset.x > 0))
+		else if ((input.axis.x < -0.5f) && (m_tex_offset.x > 0))
 		{
 			m_tex_offset.x = (scroll_speed > m_tex_offset.x) ? 0 : (m_tex_offset.x - scroll_speed);
 		}
 
-		if ((input.pad.position.y > 0.5f) && (m_tex_offset.y > 0))
+		if ((input.axis.y > 0.5f) && (m_tex_offset.y > 0))
 		{
 			m_tex_offset.y = (scroll_speed > m_tex_offset.y) ? 0 : (m_tex_offset.y - scroll_speed);
 		}
-		else if (input.pad.position.y < -0.5f)
+		else if (input.axis.y < -0.5f)
 		{
 			m_tex_offset.y = std::min(m_tex_offset.y + scroll_speed, max_offset.y);
 		}

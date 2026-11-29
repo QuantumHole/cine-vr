@@ -159,7 +159,7 @@ void Panel::update_state(void)
 {
 }
 
-Panel::intersection_t Panel::intersection(const glm::mat4& pose) const
+Panel::intersection_t Panel::intersection(const UiInput& input) const
 {
 	Panel::intersection_t isec = {m_action, false, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec2(0.0f, 0.0f)};
 
@@ -168,9 +168,8 @@ Panel::intersection_t Panel::intersection(const glm::mat4& pose) const
 		return isec;
 	}
 
-	// pointing ray: origin = device position, direction = forward -Z in device space transformed to world
-	glm::vec3 origin = glm::vec3(pose * glm::vec4(0, 0, 0, 1));
-	glm::vec3 direction = glm::normalize(glm::vec3(pose * glm::vec4(0, 0, -1, 0)));
+	const glm::vec3 origin = input.ray_origin;
+	const glm::vec3 direction = glm::normalize(input.ray_direction);
 
 	// Transform ray into rectangle local space.
 	// Afterwards, collision can be checked by intersection with the x/y plane at z=0.
@@ -206,7 +205,7 @@ Panel::intersection_t Panel::intersection(const glm::mat4& pose) const
 	return isec;
 }
 
-bool Panel::update_on_interaction(const intersection_t isec, const OpenVRInterface::input_state_t& input)
+bool Panel::update_on_interaction(const intersection_t isec, const UiInput& input)
 {
-	return input.trigger.button.released && isec.hit;
+	return input.released && isec.hit;
 }

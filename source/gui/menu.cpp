@@ -23,8 +23,9 @@
 
 // #define DEBUG_LINE std::cout << "########## " << __FILE__ << "(" << __LINE__ << "): " << __FUNCTION__ << "()" << std::endl
 
-Menu::Menu(void) :
+Menu::Menu(MenuCommandHandler& commands) :
 	m_panel(),
+	m_commands(commands),
 	m_points(),
 	m_submenu(MENU_NONE),
 	m_hmd_pose(1.0),
@@ -677,9 +678,6 @@ void Menu::select_subtitle_menu(void)
 
 void Menu::handle_button_action(const action_t action)
 {
-	Application& app = Application::instance();
-	Projection& proj = app.projection();
-
 	switch (action)
 	{
 		case ACTION_BACK:
@@ -687,10 +685,11 @@ void Menu::handle_button_action(const action_t action)
 			break;
 		case ACTION_DESKTOP:
 			m_submenu = MENU_NONE;
-			app.player_show_desktop();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_DESKTOP_WINDOW:
 			m_submenu = MENU_NONE;
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_DIRECTORY_SELECT:
 		{
@@ -705,37 +704,40 @@ void Menu::handle_button_action(const action_t action)
 			m_submenu = MENU_NONE;
 			LinePanel& panel = *dynamic_cast<LinePanel*>(m_panel.find(action)->second);
 			const std::string file_name = panel.get_selection();
-			app.player_open_file(file_name);
+			m_commands.execute_menu_command(action, file_name, 0.0f);
 		}
 		break;
 		case ACTION_FILE_DELETE:
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_FILE_OPEN:
 			file_menu();
 			break;
 		case ACTION_PLAY_BACKWARD:
-			app.player_backward();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PLAY_FORWARD:
-			app.player_forward();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PLAY_NEXT:
-			app.player_next();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PLAY_PAUSE:
-			app.player().pause();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PLAY_PLAY:
-			app.player().play();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PLAY_POSITION:
+			m_commands.execute_menu_command(action, std::string(),
+			                                dynamic_cast<ProgressBar*>(m_panel.find(action)->second)->requested_position());
 			break;
 		case ACTION_PLAY_PREVIOUS:
-			app.player_previous();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_POWER:
 			m_submenu = MENU_NONE;
-			app.quit();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PROJECT_CUBE:
 
@@ -745,8 +747,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				app.projection().set_projection(Projection::PROJECTION_CUBE_MAP);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -758,8 +759,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_projection(Projection::PROJECTION_CYLINDER);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -771,8 +771,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_projection(Projection::PROJECTION_FISHEYE);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -784,8 +783,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_projection(Projection::PROJECTION_FLAT);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -797,8 +795,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_projection(Projection::PROJECTION_SPHERE);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -813,7 +810,7 @@ void Menu::handle_button_action(const action_t action)
 
 				if (!selection.empty())
 				{
-					Application::instance().player().set_audio_track(std::stoll(selection));
+					m_commands.execute_menu_command(action, selection, 0.0f);
 					main_menu();
 				}
 			}
@@ -830,7 +827,7 @@ void Menu::handle_button_action(const action_t action)
 
 				if (!selection.empty())
 				{
-					Application::instance().player().set_subtitle_track(std::stoll(selection));
+					m_commands.execute_menu_command(action, selection, 0.0f);
 					main_menu();
 				}
 			}
@@ -847,8 +844,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_tiling(Projection::TILE_CUBE_MAP_MONO);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -860,8 +856,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_tiling(Projection::TILE_CUBE_MAP_STEREO);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -873,8 +868,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_tiling(Projection::TILE_LEFT_RIGHT);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -886,8 +880,7 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_tiling(Projection::TILE_MONO);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
@@ -899,43 +892,40 @@ void Menu::handle_button_action(const action_t action)
 			}
 			else
 			{
-				proj.set_tiling(Projection::TILE_TOP_BOTTOM);
-				app.update_projection();
+				m_commands.execute_menu_command(action, std::string(), 0.0f);
 				settings_menu();
 			}
 			break;
 		case ACTION_FLAG_MONO:
-			proj.set_mono(!proj.mono());
-			app.update_projection();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_FLAG_STRETCH:
-			proj.set_stretch(!proj.stretch());
-			app.update_projection();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_FLAG_SWITCH_EYES:
-			proj.set_switch_eyes(!proj.switch_eyes());
-			app.update_projection();
+			m_commands.execute_menu_command(action, std::string(), 0.0f);
 			break;
 		case ACTION_PARAM_ANGLE:
-			proj.set_angle(dynamic_cast<SlideButton*>(m_panel.find(action)->second)->slide_value());
-			app.update_projection();
+			m_commands.execute_menu_command(action, std::string(),
+			                                dynamic_cast<SlideButton*>(m_panel.find(action)->second)->slide_value());
 			break;
 		case ACTION_PARAM_ZOOM:
-			proj.set_zoom(dynamic_cast<SlideButton*>(m_panel.find(action)->second)->slide_value());
-			app.update_projection();
+			m_commands.execute_menu_command(action, std::string(),
+			                                dynamic_cast<SlideButton*>(m_panel.find(action)->second)->slide_value());
 			break;
 		case ACTION_VOLUME:
-			app.player().set_volume(dynamic_cast<SlideButton*>(m_panel.find(action)->second)->slide_value());
+			m_commands.execute_menu_command(action, std::string(),
+			                                dynamic_cast<SlideButton*>(m_panel.find(action)->second)->slide_value());
 			break;
 		default:
 			break;
 	}
 }
 
-void Menu::checkMenuInteraction(const glm::mat4& controller, const glm::mat4& hmd, const OpenVRInterface::input_state_t& input)
+void Menu::process_input(const glm::mat4& hmd, const UiInput& input)
 {
 	// activate menu, if disabled
-	if (input.trigger.button.released && (m_submenu == MENU_NONE))
+	if (input.released && (m_submenu == MENU_NONE))
 	{
 		m_hmd_pose = hmd;
 		main_menu();
@@ -947,7 +937,7 @@ void Menu::checkMenuInteraction(const glm::mat4& controller, const glm::mat4& hm
 	/* wait for button release after a new menu has been activated */
 	if (m_debounce)
 	{
-		if (input.trigger.button.pressed || input.trigger.button.released)
+		if (input.pressed || input.released)
 		{
 			return;
 		}
@@ -964,7 +954,7 @@ void Menu::checkMenuInteraction(const glm::mat4& controller, const glm::mat4& hm
 		Panel* b = iter->second;
 		b->update_state();
 
-		const Panel::intersection_t isec = b->intersection(controller);
+		const Panel::intersection_t isec = b->intersection(input);
 
 		// draw point on panel
 		if (isec.hit)
@@ -973,7 +963,7 @@ void Menu::checkMenuInteraction(const glm::mat4& controller, const glm::mat4& hm
 			intersections.push_back(isec.global);
 		}
 
-		if (isec.hit && !input.trigger.button.pressed && !input.trigger.button.released)
+		if (isec.hit && !input.pressed && !input.released)
 		{
 			m_focus = iter->first;
 		}
@@ -1004,7 +994,7 @@ void Menu::checkMenuInteraction(const glm::mat4& controller, const glm::mat4& hm
 	}
 
 	// deactivate menu, if no button was hit
-	if (input.trigger.button.released && !buttonHit)
+	if (input.released && !buttonHit)
 	{
 		m_submenu = MENU_NONE;
 		m_focus = ACTION_NONE;

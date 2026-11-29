@@ -47,7 +47,7 @@ class LinePanel : public ScrollPanel
 
 		const std::string get_selection(void) const;
 
-		bool update_on_interaction(const intersection_t isec, const OpenVRInterface::input_state_t& input) override;
+		bool update_on_interaction(const intersection_t isec, const UiInput& input) override;
 		void draw(void) const override;
 };
 

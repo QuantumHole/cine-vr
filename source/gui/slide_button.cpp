@@ -67,9 +67,9 @@ float SlideButton::slide_value(void) const
 	return m_slide_pos;
 }
 
-bool SlideButton::update_on_interaction(const Panel::intersection_t isec, const OpenVRInterface::input_state_t& input)
+bool SlideButton::update_on_interaction(const Panel::intersection_t isec, const UiInput& input)
 {
-	if (isec.hit && input.trigger.button.pressed && !m_active)
+	if (isec.hit && input.pressed && !m_active)
 	{
 		m_slide_last = m_slide_pos;
 
@@ -81,14 +81,14 @@ bool SlideButton::update_on_interaction(const Panel::intersection_t isec, const 
 		m_slidebar.set_transform(shifted_pose);
 		m_active = true;
 	}
-	else if (!input.trigger.button.pressed && m_active)
+	else if (!input.pressed && m_active)
 	{
 		set_graphic_pose(Panel::pose());
 		m_active = false;
 		m_slide_reported = m_slide_pos;
 		return true;
 	}
-	else if (input.trigger.button.pressed && m_active)
+	else if (input.pressed && m_active)
 	{
 		float y = isec.local.y;
 		y = (y * m_button_size.y) - 0.5f * m_button_size.y;    // global position
@@ -124,7 +124,7 @@ bool SlideButton::update_on_interaction(const Panel::intersection_t isec, const 
 		return false;
 	}
 
-	return input.trigger.button.released && isec.hit;
+	return input.released && isec.hit;
 }
 
 void SlideButton::draw(void) const

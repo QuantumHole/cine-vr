@@ -29,7 +29,7 @@ Application::Application(void) :
 	m_scene_ready(false),
 	m_controller(),
 	m_framebuffer(Eyes::size()),
-	m_menu(),
+	m_menu(*this),
 	m_projection(),
 	m_vector(nullptr),
 	m_hmd_reference_pos(),
@@ -458,6 +458,120 @@ void Application::update_projection(void)
 	m_scene_ready = true;
 }
 
+void Application::execute_menu_command(const action_t action, const std::string& argument, const float value)
+{
+	switch (action)
+	{
+		case ACTION_DESKTOP:
+			player_show_desktop();
+			break;
+		case ACTION_FILE_SELECT:
+			player_open_file(argument);
+			break;
+		case ACTION_PLAY_BACKWARD:
+			player_backward();
+			break;
+		case ACTION_PLAY_FORWARD:
+			player_forward();
+			break;
+		case ACTION_PLAY_NEXT:
+			player_next();
+			break;
+		case ACTION_PLAY_PAUSE:
+			player_pause();
+			break;
+		case ACTION_PLAY_PLAY:
+			player_play();
+			break;
+		case ACTION_PLAY_POSITION:
+			m_player.jump(value - m_player.playtime());
+			break;
+		case ACTION_PLAY_PREVIOUS:
+			player_previous();
+			break;
+		case ACTION_POWER:
+			quit();
+			break;
+		case ACTION_PROJECT_CUBE:
+			m_projection.set_projection(Projection::PROJECTION_CUBE_MAP);
+			update_projection();
+			break;
+		case ACTION_PROJECT_CYLINDER:
+			m_projection.set_projection(Projection::PROJECTION_CYLINDER);
+			update_projection();
+			break;
+		case ACTION_PROJECT_FISHEYE:
+			m_projection.set_projection(Projection::PROJECTION_FISHEYE);
+			update_projection();
+			break;
+		case ACTION_PROJECT_FLAT:
+			m_projection.set_projection(Projection::PROJECTION_FLAT);
+			update_projection();
+			break;
+		case ACTION_PROJECT_SPHERE:
+			m_projection.set_projection(Projection::PROJECTION_SPHERE);
+			update_projection();
+			break;
+		case ACTION_SELECT_AUDIO:
+			if (!argument.empty())
+			{
+				m_player.set_audio_track(std::stoll(argument));
+			}
+			break;
+		case ACTION_SELECT_SUBTITLE:
+			if (!argument.empty())
+			{
+				m_player.set_subtitle_track(std::stoll(argument));
+			}
+			break;
+		case ACTION_TILE_CUBE_MONO:
+			m_projection.set_tiling(Projection::TILE_CUBE_MAP_MONO);
+			update_projection();
+			break;
+		case ACTION_TILE_CUBE_STEREO:
+			m_projection.set_tiling(Projection::TILE_CUBE_MAP_STEREO);
+			update_projection();
+			break;
+		case ACTION_TILE_LEFT_RIGHT:
+			m_projection.set_tiling(Projection::TILE_LEFT_RIGHT);
+			update_projection();
+			break;
+		case ACTION_TILE_MONO:
+			m_projection.set_tiling(Projection::TILE_MONO);
+			update_projection();
+			break;
+		case ACTION_TILE_TOP_BOTTOM:
+			m_projection.set_tiling(Projection::TILE_TOP_BOTTOM);
+			update_projection();
+			break;
+		case ACTION_FLAG_MONO:
+			m_projection.set_mono(!m_projection.mono());
+			update_projection();
+			break;
+		case ACTION_FLAG_STRETCH:
+			m_projection.set_stretch(!m_projection.stretch());
+			update_projection();
+			break;
+		case ACTION_FLAG_SWITCH_EYES:
+			m_projection.set_switch_eyes(!m_projection.switch_eyes());
+			update_projection();
+			break;
+		case ACTION_PARAM_ANGLE:
+			m_projection.set_angle(value);
+			update_projection();
+			break;
+		case ACTION_PARAM_ZOOM:
+			m_projection.set_zoom(value);
+			update_projection();
+			break;
+		case ACTION_VOLUME:
+			m_player.set_volume(value);
+			break;
+		default:
+			break;
+	}
+}
+
 int Application::run(void)
 {
 	const std::string initial_file_name = "images/logo-cinevr.svg";
@@ -670,9 +784,13 @@ int Application::run(void)
 			const glm::mat4 devPose = m_vr.pose(*dev);
 			control->second.set_transform(devPose);
 
-			// check menu interaction
-			// TODO: check for trigger of correct controller
-			m_menu.checkMenuInteraction(devPose, hmdPose, input_state);
+			UiInput ui_input;
+			ui_input.ray_origin = glm::vec3(devPose * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+			ui_input.ray_direction = glm::normalize(glm::vec3(devPose * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
+			ui_input.axis = input_state.pad.position;
+			ui_input.pressed = input_state.trigger.button.pressed;
+			ui_input.released = input_state.trigger.button.released;
+			m_menu.process_input(hmdPose, ui_input);
 		}
 
 		setup_hmd(hmdPose);

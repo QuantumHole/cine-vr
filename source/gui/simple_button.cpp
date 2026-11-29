@@ -91,9 +91,9 @@ void SimpleButton::set_graphic_pose(const glm::mat4& pose)
 	m_renderer.set_shape_set_transform(m_shape_set_id, pose * m_graphic_transform);
 }
 
-bool SimpleButton::update_on_interaction(const Panel::intersection_t isec, const OpenVRInterface::input_state_t& input)
+bool SimpleButton::update_on_interaction(const Panel::intersection_t isec, const UiInput& input)
 {
-	return input.trigger.button.released && isec.hit;
+	return input.released && isec.hit;
 }
 
 void SimpleButton::draw(void) const

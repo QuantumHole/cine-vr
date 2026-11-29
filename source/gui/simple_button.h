@@ -31,7 +31,7 @@ class SimpleButton : public Panel
 		                 const glm::mat4& local_transform = glm::mat4(1.0f));
 		void set_transform(const glm::mat4& pose) override;
 
-		virtual bool update_on_interaction(const Panel::intersection_t isec, const OpenVRInterface::input_state_t& input) override;
+		virtual bool update_on_interaction(const Panel::intersection_t isec, const UiInput& input) override;
 		virtual void draw(void) const override;
 };
 

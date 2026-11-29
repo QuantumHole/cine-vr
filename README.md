@@ -69,6 +69,11 @@ Before committing, please take care of source code format and proper license inf
 
 `make lint`
 
+# Tests
+
+The application has been tested in the following environments.
+* HTV Vive Pro on Arch Linux
+
 # Background Information
 
 Some useful resources for learning the topics covered in this project.
