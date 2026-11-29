@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "render_manager.h"
-#include "gui/graphics_svg.h"
 #include "shader_set.h"
 #include "texture.h"
+#include "opengl/gl_context.h"
 #include "vertex.h"
 
 #include <GL/gl.h>
@@ -34,6 +34,16 @@ RenderManager& RenderManager::instance(void)
 	return *m_instance;
 }
 
+void RenderManager::destroy(const GLContext& context)
+{
+	if (m_instance != nullptr)
+	{
+		context.make_current();
+		m_instance->clear();
+		delete m_instance;
+		m_instance = nullptr;
+	}
+}
 size_t RenderManager::create_shape_set(void)
 {
 	m_shapes.push_back(std::unique_ptr<ShapeSet>(new ShapeSet()));
@@ -49,10 +59,15 @@ ShapeSet& RenderManager::shape_set(const size_t id)
 	return *m_shapes[id];
 }
 
-size_t RenderManager::load_svg(const std::string& file_name)
+size_t RenderManager::upload_shape_set(const std::vector<ShapeData>& shapes)
 {
-	m_shapes.push_back(std::unique_ptr<ShapeSet>(new GraphicsSVG(file_name)));
-	return m_shapes.size() - 1;
+	const size_t set = create_shape_set();
+
+	for (const ShapeData& shape : shapes)
+	{
+		add_shape(set, shape.vertices, shape.indices, 1, shape.type);
+	}
+	return set;
 }
 
 size_t RenderManager::add_shape(const size_t set,

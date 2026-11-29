@@ -6,6 +6,7 @@
 #define RENDER_MANAGER_H
 
 #include "opengl/shape_set.h"
+#include "opengl/shape_data.h"
 #include "opengl/texture.h"
 #include "opengl/shader_set.h"
 #include <cstddef>
@@ -13,6 +14,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+class GLContext;
 
 /** The RenderManager manages rendering all defined objects.
  * It is the single rendering instance for all OpenGL objects.
@@ -52,17 +55,19 @@ class RenderManager
 		 * @return reference to the single instance.
 		 */
 		static RenderManager& instance(void);
+		/** release the singleton and its GPU resources using the owning context. */
+		static void destroy(const GLContext& context);
 
 		/** create a new shape set.
 		 * @return ID of the shape set. This is the index into the ShapeSet vector.
 		 */
 		size_t create_shape_set(void);
 
-		/** loads an SVG graphics and stores it as a renderable ShapeSet.
-		 * @param file_name file name of the SVG file.
-		 * @return renderable ID.
+		/** uploads decoded CPU-side shapes into a manager-owned ShapeSet.
+		 * @param shapes decoded shape batches.
+		 * @return ShapeSet ID.
 		 */
-		size_t load_svg(const std::string& file_name);
+		size_t upload_shape_set(const std::vector<ShapeData>& shapes);
 
 		/** retrieves the ShapeSet with the given ID.
 		 * @param id ShapeSet ID.

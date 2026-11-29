@@ -4,6 +4,7 @@
 
 #include "simple_button.h"
 #include "application.h"
+#include "graphics_svg.h"
 #include "util/file_system.h"
 #include <stdexcept>
 
@@ -36,7 +37,8 @@ SimpleButton::SimpleButton(const action_t action, const std::string& image_name)
 	}
 	else if (FileSystem().is_vector(ext))
 	{
-		m_shape_set_id = m_renderer.load_svg(image_name);
+		const GraphicsSVG svg(image_name);
+		m_shape_set_id = m_renderer.upload_shape_set(svg.shapes());
 		m_graphic_uses_texture = false;
 		m_graphic_transform = glm::scale(glm::mat4(1.0f), glm::vec3(m_button_size.x * 0.5f,
 		                                                            m_button_size.y * 0.5f,

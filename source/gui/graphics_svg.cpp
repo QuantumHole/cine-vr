@@ -3114,7 +3114,7 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 }
 
 GraphicsSVG::GraphicsSVG(const std::string& file_name) :
-	ShapeSet()
+	m_shapes()
 {
 	// fix locale settings for numerical parsing
 	setlocale(LC_ALL | ~LC_NUMERIC, "");
@@ -3197,4 +3197,16 @@ GraphicsSVG::GraphicsSVG(const std::string& file_name) :
 
 GraphicsSVG::~GraphicsSVG(void)
 {
+}
+
+void GraphicsSVG::add(const std::vector<Vertex>& vertices,
+                      const std::vector<GLuint>& indices,
+                      const GLenum type)
+{
+	m_shapes.push_back(ShapeData(vertices, indices, type));
+}
+
+const std::vector<ShapeData>& GraphicsSVG::shapes(void) const
+{
+	return m_shapes;
 }

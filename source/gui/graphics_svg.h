@@ -5,17 +5,22 @@
 #ifndef GRAPHICS_SVG_H
 #define GRAPHICS_SVG_H
 
+#include "opengl/shape_data.h"
+#include <string>
 #include <vector>
-#include <glm/glm.hpp>
-#include "opengl/shape_set.h"
 
-class GraphicsSVG : public ShapeSet
+class GraphicsSVG
 {
 	private:
+		std::vector<ShapeData> m_shapes;
 
 	public:
 		explicit GraphicsSVG(const std::string& file_name);
-		virtual ~GraphicsSVG(void) override;
+		~GraphicsSVG(void);
+		void add(const std::vector<Vertex>& vertices,
+		         const std::vector<GLuint>& indices,
+		         const GLenum type);
+		const std::vector<ShapeData>& shapes(void) const;
 };
 
 #endif

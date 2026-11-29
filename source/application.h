@@ -13,7 +13,6 @@
 #include "opengl/render_manager.h"
 #include "gui/controller.h"
 #include "gui/menu.h"
-#include "gui/graphics_svg.h"
 #include "gui/projection.h"
 #include "player/player.h"
 #include "database/sqlitedb.h"
@@ -51,7 +50,7 @@ class Application : public MenuCommandHandler
 		std::vector<Framebuffer> m_framebuffer; ///< vector of framebuffers for each eye
 		Menu m_menu;                            ///< menu for user interaction
 		Projection m_projection;                ///< projection settings for the scene
-		std::unique_ptr<GraphicsSVG> m_vector;  ///< currently displayed vector graphic
+		std::unique_ptr<ShapeSet> m_vector;     ///< currently displayed vector graphic
 		glm::vec3 m_hmd_reference_pos;          ///< reference position of the HMD
 		glm::quat m_hmd_reference_rot;          ///< reference rotation of the HMD
 		std::string m_current_file_name;        ///< name of the currently displayed file

@@ -4,6 +4,7 @@
 
 #include "progress_bar.h"
 #include "application.h"
+#include "graphics_svg.h"
 #include "database/thumbnail_store.h"
 #include "font_renderer.h"
 #include "util/file_system.h"
@@ -70,7 +71,8 @@ ProgressBar::ProgressBar(
 	}
 	else if (FileSystem().is_vector(extbar))
 	{
-		m_background_shape_set = m_renderer.load_svg(imagebar);
+		const GraphicsSVG svg(imagebar);
+		m_background_shape_set = m_renderer.upload_shape_set(svg.shapes());
 		m_progress_size = tex2shape * glm::vec2(605.0f, 29.0f);
 		const float svg_scale = 0.5f * m_progress_size.x;
 		m_background_transform = glm::scale(glm::mat4(1.0f), glm::vec3(svg_scale, svg_scale, 1.0f));
@@ -118,7 +120,8 @@ ProgressBar::ProgressBar(
 	}
 	else if (FileSystem().is_vector(extcursor))
 	{
-		m_cursor_shape_set = m_renderer.load_svg(imagecursor);
+		const GraphicsSVG svg(imagecursor);
+		m_cursor_shape_set = m_renderer.upload_shape_set(svg.shapes());
 		m_cursor_size.y = m_progress_size.y * (64.0f / 29.0f);
 		m_cursor_size.x = m_cursor_size.y * (277.27591f / 832.0f);
 		const float svg_scale = m_cursor_size.y * 0.5f;

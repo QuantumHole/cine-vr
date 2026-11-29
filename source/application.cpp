@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "application.h"
+#include "gui/graphics_svg.h"
 #include "util/file_system.h"
 #include "util/resource_manager.h"
 
@@ -323,10 +324,14 @@ void Application::player_open_file(const std::string& file_name)
 	}
 	else if (fs.is_vector(ext))
 	{
-		std::unique_ptr<GraphicsSVG> svg;
+		std::unique_ptr<ShapeSet> svg(new ShapeSet());
 		try
 		{
-			svg.reset(new GraphicsSVG(file_name));
+			const GraphicsSVG decoded(file_name);
+			for (const ShapeData& shape : decoded.shapes())
+			{
+				svg->add(shape.vertices, shape.indices, shape.type);
+			}
 		}
 		catch (const std::exception& error)
 		{
@@ -513,12 +518,14 @@ void Application::execute_menu_command(const action_t action, const std::string&
 			update_projection();
 			break;
 		case ACTION_SELECT_AUDIO:
+
 			if (!argument.empty())
 			{
 				m_player.set_audio_track(std::stoll(argument));
 			}
 			break;
 		case ACTION_SELECT_SUBTITLE:
+
 			if (!argument.empty())
 			{
 				m_player.set_subtitle_track(std::stoll(argument));
@@ -875,10 +882,10 @@ int Application::run(void)
 	// Cleanup
 	m_player.close();
 	m_vr.shutdown();
+	m_main_context.make_current();
 	m_menu.clear();
 	m_vector.reset();
-	renderer.clear();
-	delete &renderer;
+	RenderManager::destroy(m_main_context);
 	for (Framebuffer& framebuffer : m_framebuffer)
 	{
 		framebuffer.remove();
