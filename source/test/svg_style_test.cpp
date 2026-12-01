@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "gui/svg_style.h"
+#include "gui/svg_document.h"
 #include "util/node_xml.h"
 #include <iostream>
 #include <stdexcept>
@@ -23,6 +24,12 @@ int main(void)
 {
 	try
 	{
+		const SVGDocument emptyDocument;
+		if (!emptyDocument.shapes.empty() || !emptyDocument.gradients.empty() || (emptyDocument.alignType != ALIGN_NONE))
+		{
+			throw std::runtime_error("SVG document defaults are invalid");
+		}
+
 		NodeXML document;
 		document.parse(R"xml(<svg><style><![CDATA[
 path { fill: red; stroke: blue; }

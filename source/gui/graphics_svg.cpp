@@ -7,6 +7,7 @@
 #include "util/file_system.h"
 #include "util/node_xml.h"
 #include "util/resource_manager.h"
+#include "svg_document.h"
 #include "svg_style.h"
 #include <algorithm>
 #include <cctype>
@@ -23,210 +24,7 @@
  * - handle fonts
  */
 
-typedef enum
-{
-	PAINT_NONE,
-	PAINT_COLOR,
-	PAINT_LINEAR_GRADIENT,
-	PAINT_RADIAL_GRADIENT
-}
-paint_type_t;
-
-typedef enum
-{
-	SPREAD_PAD,
-	SPREAD_REFLECT,
-	SPREAD_REPEAT
-}
-spread_t;
-
-typedef enum
-{
-	JOIN_MITER_SQUARE,
-	JOIN_ROUND,
-	JOIN_BEVEL_BUTT
-}
-line_join_t;
-
-typedef enum
-{
-	ORDER_FILL,
-	ORDER_MARKERS,
-	ORDER_STROKE
-}
-paint_order_t;
-
-typedef enum
-{
-	UNITS_USER,
-	UNITS_PX,
-	UNITS_PT,
-	UNITS_PC,
-	UNITS_MM,
-	UNITS_CM,
-	UNITS_IN,
-	UNITS_PERCENT,
-	UNITS_EM,
-	UNITS_EX
-}
-unit_t;
-
-typedef enum
-{
-	ALIGN_NONE,
-	ALIGN_MEET,
-	ALIGN_SLICE
-}
-align_t;
-
-typedef struct
-{
-	float value;
-	unit_t units;
-}
-coordinate_t;
-
-typedef struct
-{
-	coordinate_t x1;
-	coordinate_t y1;
-	coordinate_t x2;
-	coordinate_t y2;
-}
-linear_gradient_t;
-
-typedef struct
-{
-	coordinate_t cx;
-	coordinate_t cy;
-	coordinate_t r;
-	coordinate_t fx;
-	coordinate_t fy;
-}
-radial_gradient_t;
-
 typedef std::pair<glm::vec2, glm::vec2> bounds_t;
-typedef std::vector<glm::vec2> path_t;
-
-class Paint
-{
-	public:
-		paint_type_t type;
-		glm::mat4 xform;
-		spread_t spread;
-		glm::vec2 f;
-		std::map<float, glm::vec4> stops;
-
-		Paint() :
-			type(PAINT_NONE),
-			xform(1.0f),
-			spread(SPREAD_PAD),
-			f(0.0f, 0.0f),
-			stops()
-		{
-		}
-};
-
-class ElementSVG
-{
-	public:
-		std::string id;                          // name of this element
-		glm::mat4 xform;                         // transformation (translation, rotation, scaling)
-		float opacity;                           // opacity of the shape.
-		float fontSize;                          // current font size.
-		bool visible;                            // visibility
-		bool closed;                             // flag for closed paths
-		std::vector<paint_order_t> paintOrder;   // paint order
-		std::vector<path_t> paths;               // list of paths in this shape.
-
-		Paint fill;                              // fill paint
-		std::string fillGradientName;            // name of fill gradient, can be looked up in gradient collection.
-		bool fillAlternate;                      // fill rule, nonzero (false) or evenodd (true).
-
-		Paint stroke;                            // stroke paint
-		std::string strokeGradientName;          // name of stroke gradient, can be looked up in gradient collection.
-		float strokeWidth;                       // stroke width.
-		float strokeDashOffset;                  // stroke dash offset.
-		std::vector<float> strokeDashArray;      // stroke dash array.
-		line_join_t strokeLineJoin;              // stroke join type.
-		line_join_t strokeLineCap;               // stroke cap type.
-		float miterLimit;                        // miter limit
-
-		ElementSVG(void) :
-			id(""),
-			xform(1.0f),
-			opacity(1.0f),
-			fontSize(0.0f),
-			visible(true),
-			closed(false),
-			paintOrder({ORDER_FILL, ORDER_STROKE, ORDER_MARKERS}),
-			paths(),
-
-			fill(),
-			fillGradientName(""),
-			fillAlternate(false),
-
-			stroke(),
-			strokeGradientName(""),
-			strokeWidth(1.0f),
-			strokeDashOffset(0.0f),
-			strokeDashArray(),
-			strokeLineJoin(JOIN_MITER_SQUARE),
-			strokeLineCap(JOIN_BEVEL_BUTT),
-			miterLimit(4.0f)
-		{
-		}
-};
-
-class GradientSVG : public Paint
-{
-	public:
-		std::string id;
-		std::string ref;
-		linear_gradient_t linear;
-		radial_gradient_t radial;
-		bool globalUnits;
-
-		GradientSVG(void) :
-			Paint(),
-			id(""),
-			ref(""),
-			linear(),
-			radial(),
-			globalUnits(false)
-		{
-		}
-};
-
-class SVGDocument
-{
-	public:
-		std::vector<ElementSVG> shapes;
-		std::map<std::string, GradientSVG> gradients;
-		SVGStyleResolver styleResolver;
-		std::string currentGradient;
-
-		glm::vec2 viewMin;
-		glm::vec2 viewSize;
-		float fontSize;
-		float alignFracX;
-		float alignFracY;
-		align_t alignType;
-
-		SVGDocument(void) :
-			shapes(),
-			gradients(),
-			styleResolver(),
-			currentGradient(""),
-			viewMin(0.0f, 0.0f),
-			viewSize(0.0f, 0.0f),
-			fontSize(0.0f),
-			alignFracX(0.0f),
-			alignFracY(0.0f),
-			alignType(ALIGN_NONE)
-		{
-		}
-};
 
 /**
  * color names according to CSS named color definition https://drafts.csswg.org/css-color/#named-colors
@@ -2134,8 +1932,23 @@ static bool is_unsupported_svg_element(const std::string& tag)
 	return std::find(unsupported.begin(), unsupported.end(), tag) != unsupported.end();
 }
 
+class SVGParserContext
+{
+	public:
+		SVGDocument document;
+		SVGStyleResolver styleResolver;
+		std::string currentGradient;
+
+		SVGParserContext(void) :
+			document(),
+			styleResolver(),
+			currentGradient("")
+		{
+		}
+};
+
 static void parse_node(const NodeXML& node,
-					   SVGDocument& document,
+					   SVGParserContext& context,
                        const ElementSVG& style,
                        const std::vector<const NodeXML*>& ancestors)
 {
@@ -2151,8 +1964,9 @@ static void parse_node(const NodeXML& node,
 		return;
 	}
 
+	SVGDocument& document = context.document;
 	ElementSVG attrib = style;
-	const std::map<std::string, std::string> properties = document.styleResolver.resolve(node, ancestors);
+	const std::map<std::string, std::string> properties = context.styleResolver.resolve(node, ancestors);
 
 	apply_style_properties(attrib, properties, glm::length(document.viewSize));
 
@@ -2177,18 +1991,18 @@ static void parse_node(const NodeXML& node,
 	{
 		const GradientSVG grad = parseGradient(node.attributes(), PAINT_LINEAR_GRADIENT);
 		document.gradients[grad.id] = grad;
-		document.currentGradient = grad.id;
+		context.currentGradient = grad.id;
 	}
 	else if (node.tag() == "radialGradient")
 	{
 		const GradientSVG grad = parseGradient(node.attributes(), PAINT_RADIAL_GRADIENT);
 		document.gradients[grad.id] = grad;
-		document.currentGradient = grad.id;
+		context.currentGradient = grad.id;
 	}
 	else if (node.tag() == "stop")
 	{
 		// Add stop to the last gradient.
-		std::map<std::string, GradientSVG>::iterator iter = document.gradients.find(document.currentGradient);
+		std::map<std::string, GradientSVG>::iterator iter = document.gradients.find(context.currentGradient);
 
 		if (iter != document.gradients.end())
 		{
@@ -2271,17 +2085,17 @@ static void parse_node(const NodeXML& node,
 	{
 		std::vector<const NodeXML*> childAncestors = ancestors;
 		childAncestors.push_back(&node);
-		parse_node(*n, document, attrib, childAncestors);
+		parse_node(*n, context, attrib, childAncestors);
 	}
 }
 
 static SVGDocument parse_svg_document(const NodeXML& xml)
 {
-	SVGDocument document;
+	SVGParserContext context;
 	ElementSVG defaultStyle;
-	collectCSSStyles(xml, document.styleResolver);
-	parse_node(xml, document, defaultStyle, std::vector<const NodeXML*>());
-	return document;
+	collectCSSStyles(xml, context.styleResolver);
+	parse_node(xml, context, defaultStyle, std::vector<const NodeXML*>());
+	return context.document;
 }
 
 /** interpolates the color of gradients.
