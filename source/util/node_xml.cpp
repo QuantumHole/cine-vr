@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "node_xml.h"
-#include "util/string_tools.h"
+#include <libxml/parser.h>
+#include <libxml/tree.h>
+#include <climits>
 #include <sstream>
-#include <regex>
-#include <cctype>
-#include <locale>
+#include <stdexcept>
 
 NodeXML::NodeXML(void) :
 	m_tag(""),
@@ -17,13 +17,52 @@ NodeXML::NodeXML(void) :
 {
 }
 
-NodeXML::NodeXML(const std::string& name, const std::string& attributes) :
+NodeXML::NodeXML(const std::string& name) :
 	m_tag(name),
 	m_content(""),
 	m_attributes(),
 	m_children()
 {
-	parseAttributes(attributes);
+}
+
+NodeXML NodeXML::fromXmlNode(const void* node)
+{
+	const xmlNode* source = static_cast<const xmlNode*>(node);
+	NodeXML result(reinterpret_cast<const char*>(source->name));
+
+	for (const xmlAttr* attribute = source->properties; attribute != NULL; attribute = attribute->next)
+	{
+		std::string name(reinterpret_cast<const char*>(attribute->name));
+
+		if ((attribute->ns != NULL) && (attribute->ns->prefix != NULL))
+		{
+			name = std::string(reinterpret_cast<const char*>(attribute->ns->prefix)) + ":" + name;
+		}
+		xmlChar* value = xmlNodeListGetString(source->doc, attribute->children, 1);
+
+		if (value != NULL)
+		{
+			result.m_attributes[name] = reinterpret_cast<const char*>(value);
+			xmlFree(value);
+		}
+	}
+
+	xmlChar* content = xmlNodeGetContent(const_cast<xmlNode*>(source));
+
+	if (content != NULL)
+	{
+		result.m_content = reinterpret_cast<const char*>(content);
+		xmlFree(content);
+	}
+
+	for (const xmlNode* child = source->children; child != NULL; child = child->next)
+	{
+		if (child->type == XML_ELEMENT_NODE)
+		{
+			result.m_children.push_back(fromXmlNode(child));
+		}
+	}
+	return result;
 }
 
 std::string NodeXML::print(const size_t level) const
@@ -48,77 +87,6 @@ std::string NodeXML::print(const size_t level) const
 	return s.str();
 }
 
-void NodeXML::parseAttributes(const std::string& attrString)
-{
-	std::regex attrRegex(R"(([\w:-]+)=["']([^"']*)["'])");
-	std::smatch match;
-	std::string::const_iterator iter = attrString.cbegin();
-
-	while (std::regex_search(iter, attrString.cend(), match, attrRegex))
-	{
-		std::string key = trim(match[1].str());
-		std::string value = trim(match[2].str());
-		m_attributes[key] = value;
-		iter = match[0].second; // Update search position
-	}
-}
-
-void NodeXML::parse(const std::string& content, std::string::const_iterator& start)
-{
-	const std::regex tagRegex(R"(<\/?([a-zA-Z_][\w:-]*)\s*([^>]*)\/?>)");   // opening, closing or self‑closing
-	std::smatch match;
-
-	while (std::regex_search(start, content.cend(), match, tagRegex))
-	{
-		const bool closing = (match[0].str().compare(0, 2, "</") == 0);
-		const bool selfclosing = (match[0].str().size() >= 2) &&
-		                         (match[0].str().compare(match[0].str().size() - 2, 2, "/>") == 0);
-		const std::string tagName = trim(match[1].str());
-		const std::string attrString = match[2].str();
-
-		// Position *after* the current tag
-		const size_t afterTagPos = static_cast<size_t>(match[0].second - content.begin());
-
-		// ---- 1. Closing tag -------------------------------------------------
-		if (closing)
-		{
-			if (tagName != m_tag)
-			{
-				throw std::runtime_error("tag mismatch: " + tagName + " / " + m_tag);
-			}
-			// Nothing more to read for this node – return to caller
-			start = match[0].second;
-			return;
-		}
-
-		// ---- 2. Opening (or self‑closing) tag -------------------------------
-		// Create the child node first
-		NodeXML child(tagName, attrString);
-
-		// Move iterator to the character right after the opening tag
-		start = match[0].second;
-
-		// If the tag is not self‑closing, recurse to fill its children/content
-		if (!selfclosing)
-		{
-			child.parse(content, start);
-		}
-
-		// ---- 3. Capture text that belongs to *this* node --------------------
-		// Text is the slice from the end of the opening tag up to the next '<'
-		size_t nextTagPos = content.find('<', afterTagPos);
-
-		if ((nextTagPos != std::string::npos) && (nextTagPos > afterTagPos))
-		{
-			std::string rawText = content.substr(afterTagPos, nextTagPos - afterTagPos);
-			child.m_content = trim(rawText);
-		}
-
-		// ---- 4. Store the child ------------------------------------------------
-		m_children.push_back(child);
-	}
-}
-
 const std::string& NodeXML::tag(void) const
 {
 	return m_tag;
@@ -141,9 +109,37 @@ const std::vector<NodeXML>& NodeXML::children(void) const
 
 void NodeXML::parse(const std::string& content)
 {
-	std::string::const_iterator start = content.cbegin();
+	if (content.size() > static_cast<size_t>(INT_MAX))
+	{
+		throw std::runtime_error("XML document is too large");
+	}
+	xmlDocPtr document = xmlReadMemory(content.data(), static_cast<int>(content.size()), NULL, NULL,
+	                                   XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
 
-	parse(content, start);
+	if (document == NULL)
+	{
+		throw std::runtime_error("invalid XML document");
+	}
+	const xmlNode* root = xmlDocGetRootElement(document);
+
+	if (root == NULL)
+	{
+		xmlFreeDoc(document);
+		throw std::runtime_error("XML document has no root element");
+	}
+	try
+	{
+		m_content.clear();
+		m_attributes.clear();
+		m_children.clear();
+		m_children.push_back(fromXmlNode(root));
+	}
+	catch (...)
+	{
+		xmlFreeDoc(document);
+		throw;
+	}
+	xmlFreeDoc(document);
 }
 
 std::string NodeXML::print(void) const

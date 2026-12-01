@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 PROJECT_ROOT := .
-DEPENDENCIES := "glfw3 >= 3.4 openvr libpng libjpeg freetype2 mpv gl libavformat libavcodec libavutil libswscale libcrypto sqlite3 fontconfig"
+DEPENDENCIES := "glfw3 >= 3.4 openvr libpng libjpeg freetype2 mpv gl libavformat libavcodec libavutil libswscale libcrypto sqlite3 fontconfig libxml-2.0"
 
 include common/cplusplus.mk
 include common/license.mk
@@ -43,6 +43,7 @@ OBJECTS := \
 	$(BUILD_DIR)/shader_set.o \
 	$(BUILD_DIR)/shape.o \
 	$(BUILD_DIR)/shape_set.o \
+	$(BUILD_DIR)/svg_style.o \
 	$(BUILD_DIR)/simple_button.o \
 	$(BUILD_DIR)/slide_button.o \
 	$(BUILD_DIR)/sqlitedb.o \

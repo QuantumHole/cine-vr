@@ -17,11 +17,10 @@ class NodeXML
 		std::map<std::string, std::string> m_attributes;
 		std::vector<NodeXML> m_children;
 
-		explicit NodeXML(const std::string& name, const std::string& attributes);
+		explicit NodeXML(const std::string& name);
 
 		std::string print(const size_t level) const;
-		void parseAttributes(const std::string& attrString);
-		void parse(const std::string& content, std::string::const_iterator& start);
+		static NodeXML fromXmlNode(const void* node);
 
 	public:
 		explicit NodeXML(void);

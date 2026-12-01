@@ -28,6 +28,7 @@ Users can configure some display options via the OpenVR controller.
 * [libsqlite3](https://sqlite.org) thumbnail and configuration storage
 * [libcrypto](https://docs.openssl.org/master/man7/ossl-guide-libcrypto-introduction/) calculation of hash values
 * [fontconfig](https://www.freedesktop.org/wiki/Software/fontconfig) dynamic access to and selection of installed fonts
+* [libxml2](https://gitlab.gnome.org/GNOME/libxml2) XML parsing for SVG graphics
 
 ## Build Dependencies
 
@@ -35,6 +36,7 @@ Users can configure some display options via the OpenVR controller.
 * [GNU make](https://www.gnu.org/software/make) build configuration
 * [pkg-config](https://www.freedesktop.org/wiki/Software/pkg-config) automatic configuration of compiler and linker flags
 * [GLM](https://github.com/g-truc/glm) OpenGL mathematics library
+* `libxml2` development headers and `pkg-config` metadata
 * `scan-build` static analyzer from the LLVM Clang tools
 
 ## Lint Dependencies
