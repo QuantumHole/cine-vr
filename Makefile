@@ -62,8 +62,17 @@ RESOURCES := $(shell find images shaders -type f -and \( -name '*.glsl' -or -nam
 RESOURCES_INC := build/resources.inc
 RESOURCES_MAP_INC := build/resources_map.inc
 RESOURCE_OBJECTS := $(patsubst %,$(BUILD_DIR)/%.o,$(RESOURCES))
+SVG_STYLE_TEST_OBJECTS := \
+	$(BUILD_DIR)/svg_style_test.o \
+	$(BUILD_DIR)/svg_style.o \
+	$(BUILD_DIR)/node_css.o \
+	$(BUILD_DIR)/node_xml.o \
+	$(BUILD_DIR)/string_tools.o
 
 all: $(TARGET)
+
+$(BUILD_DIR)/svg_style_test: $(SVG_STYLE_TEST_OBJECTS)
+	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs libxml-2.0)
 
 $(TARGET): $(OBJECTS) $(RESOURCE_OBJECTS)
 	@echo "[$(LD)] $@"
@@ -105,3 +114,6 @@ run: compile
 
 kill:
 	killall -9 vrserver vrcompositor vrdashboard $(TARGET)
+
+check: $(BUILD_DIR)/svg_style_test
+	./$(BUILD_DIR)/svg_style_test
