@@ -198,7 +198,7 @@ class GradientSVG : public Paint
 		}
 };
 
-class ParserSVG
+class SVGDocument
 {
 	public:
 		std::vector<ElementSVG> shapes;
@@ -208,17 +208,19 @@ class ParserSVG
 
 		glm::vec2 viewMin;
 		glm::vec2 viewSize;
+		float fontSize;
 		float alignFracX;
 		float alignFracY;
 		align_t alignType;
 
-		ParserSVG(void) :
+		SVGDocument(void) :
 			shapes(),
 			gradients(),
 			styleResolver(),
 			currentGradient(""),
 			viewMin(0.0f, 0.0f),
 			viewSize(0.0f, 0.0f),
+			fontSize(0.0f),
 			alignFracX(0.0f),
 			alignFracY(0.0f),
 			alignType(ALIGN_NONE)
@@ -379,232 +381,6 @@ static const std::map<std::string, glm::uvec3> named_colors = {
 	{"yellow",               glm::uvec3(255, 255,   0) },
 	{"yellowgreen",          glm::uvec3(154, 205,  50) },
 };
-
-/******************************************************************** text output/debug functions */
-
-static std::string print_vec2(const glm::vec2& v)
-{
-	std::stringstream s;
-
-	s << "(" << v.x << ", " << v.y << ")";
-	return s.str();
-}
-
-static std::string print_vec3(const glm::vec3& v)
-{
-	std::stringstream s;
-
-	s << "(" << v.x << ", " << v.y << ", " << v.z << ")";
-	return s.str();
-}
-
-static std::string print_vec4(const glm::vec4& v)
-{
-	std::stringstream s;
-
-	s << "(" << v.x << ", " << v.y << ", " << v.z << ", " << v.w << ")";
-	return s.str();
-}
-
-static std::string print_mat4(const glm::mat4& m)
-{
-	std::stringstream s;
-
-	s << std::endl;
-	s << "(" << m[0][0] << ", " << m[1][0] << ", " << m[2][0] << ", " << m[3][0] << ")" << std::endl;
-	s << "(" << m[0][1] << ", " << m[1][1] << ", " << m[2][1] << ", " << m[3][1] << ")" << std::endl;
-	s << "(" << m[0][2] << ", " << m[1][2] << ", " << m[2][2] << ", " << m[3][2] << ")" << std::endl;
-	s << "(" << m[0][3] << ", " << m[1][3] << ", " << m[2][3] << ", " << m[3][3] << ")" << std::endl;
-	return s.str();
-}
-
-static std::string print_coordinate(const coordinate_t c) __attribute__((unused));
-static std::string print_coordinate(const coordinate_t c)
-{
-	std::stringstream s;
-
-	s << c.value;
-	switch (c.units)
-	{
-		case UNITS_USER:       s << "user";
-			break;
-		case UNITS_PX:         s << "px";
-			break;
-		case UNITS_PT:         s << "pt";
-			break;
-		case UNITS_PC:         s << "pc";
-			break;
-		case UNITS_MM:         s << "mm";
-			break;
-		case UNITS_CM:         s << "cm";
-			break;
-		case UNITS_IN:         s << "in";
-			break;
-		case UNITS_EM:         s << "em";
-			break;
-		case UNITS_EX:         s << "ex";
-			break;
-		case UNITS_PERCENT:    s << "%";
-			break;
-		default:
-			break;
-	}
-	return s.str();
-}
-
-static std::string print_vertex(const Vertex& v)
-{
-	std::stringstream s;
-
-	s << print_vec3(v.position()) << " " << print_vec3(v.normal()) << " " << print_vec4(v.color()) << " " << print_vec2(v.tex());
-	return s.str();
-}
-
-static std::string print_paint_order(const std::vector<paint_order_t>& order)
-{
-	std::stringstream s;
-
-	s << "paint order: ";
-	for (std::vector<paint_order_t>::const_iterator iter = order.begin(); iter != order.end(); ++iter)
-	{
-		switch (*iter)
-		{
-			case ORDER_FILL:
-				s << " fill";
-				break;
-			case ORDER_MARKERS:
-				s << " markers";
-				break;
-			case ORDER_STROKE:
-				s << " stroke";
-				break;
-			default:
-				throw std::runtime_error("invalid paint order");
-		}
-	}
-	return s.str();
-}
-
-static std::string print_paint_type(const paint_type_t type)
-{
-	std::stringstream s;
-
-	s << "type: ";
-	switch (type)
-	{
-		case PAINT_COLOR: s << "color";
-			break;
-		case PAINT_LINEAR_GRADIENT: s << "linear";
-			break;
-		case PAINT_RADIAL_GRADIENT: s << "radial";
-			break;
-		default: break;
-	}
-	return s.str();
-}
-
-static std::string print_gradient(const GradientSVG& grad) __attribute__((unused));
-static std::string print_gradient(const GradientSVG& grad)
-{
-	std::stringstream s;
-
-	s << "			gradient"<< std::endl;
-	s << "				id "<< grad.id << std::endl;
-	s << "				ref "<< grad.ref << std::endl;
-	s << "				"<< print_paint_type(grad.type) << std::endl;
-	s << print_mat4(grad.xform);
-	for (std::map<float, glm::vec4>::const_iterator iter = grad.stops.begin(); iter != grad.stops.end(); ++iter)
-	{
-		s << "				"<< iter->first << " -> " << print_vec4(iter->second) << std::endl;
-	}
-
-	return s.str();
-}
-
-static std::string print_paint(const Paint& paint)
-{
-	std::stringstream s;
-
-	s << "		paint ";
-
-	s << print_paint_type(paint.type) << std::endl;
-	s << print_mat4(paint.xform);
-	for (std::map<float, glm::vec4>::const_iterator iter = paint.stops.begin(); iter != paint.stops.end(); ++iter)
-	{
-		s << "				"<< iter->first << " -> " << print_vec4(iter->second) << std::endl;
-	}
-
-	return s.str();
-}
-
-static std::string print_stroke(const ElementSVG& shape)
-{
-	std::stringstream s;
-
-	s << "	contour"<< std::endl;
-	s << print_paint(shape.stroke) << std::endl;
-	return s.str();
-}
-
-static std::string print_fill(const Paint& fill, const bool fillAlternate, const std::string& fillGradient)
-{
-	std::stringstream s;
-
-	s << "	fill"<< std::endl;
-	s << print_paint(fill) << std::endl;
-
-	(void)fill;
-	(void)fillAlternate;
-	(void)fillGradient;
-	return s.str();
-}
-
-static std::string print_vertices(const std::vector<Vertex>& vertices) __attribute__((unused));
-static std::string print_vertices(const std::vector<Vertex>& vertices)
-{
-	std::stringstream s;
-
-	s << "		shape"<< std::endl;
-	for (std::vector<Vertex>::const_iterator iter = vertices.begin(); iter != vertices.end(); ++iter)
-	{
-		s << "			"<< print_vertex(*iter) << std::endl;
-	}
-	return s.str();
-}
-
-static std::string print_bounds(const bounds_t& bounds) __attribute__((unused));
-static std::string print_bounds(const bounds_t& bounds)
-{
-	std::stringstream s;
-
-	s << "	bounds ("<< bounds.first.x
-	  << ", " << bounds.first.y
-	  << ", " << bounds.second.x
-	  << ", " << bounds.second.y
-	  << ")";
-	return s.str();
-}
-
-static std::string print_shape(const ElementSVG& shape) __attribute__((unused));
-static std::string print_shape(const ElementSVG& shape)
-{
-	std::stringstream s;
-
-	s << "shape " << shape.id << std::endl;
-	s << "	opacity: "<< shape.opacity << std::endl;
-	s << "	"<< print_paint_order(shape.paintOrder) << std::endl;
-
-	if (shape.stroke.type != PAINT_NONE)
-	{
-		s << print_stroke(shape) << std::endl;
-	}
-
-	if (shape.fill.type != PAINT_NONE)
-	{
-		s << print_fill(shape.fill, shape.fillAlternate, shape.fillGradientName) << std::endl;
-	}
-	return s.str();
-}
 
 /******************************************************************************* bounds functions */
 
@@ -1731,7 +1507,7 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 
 /********************************************************* other geometric form parsing functions */
 
-static path_t parseRect(const ParserSVG& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
+static path_t parseRect(const SVGDocument& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
 {
 	glm::vec2 x1(0.0f, 0.0f);
 	glm::vec2 size(0.0f, 0.0f);
@@ -1828,7 +1604,7 @@ static path_t parseRect(const ParserSVG& p, const ElementSVG& style, const std::
 	return pts;
 }
 
-static path_t parseCircle(const ParserSVG& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
+static path_t parseCircle(const SVGDocument& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
 {
 	glm::vec2 c(0.0f, 0.0f);
 	glm::vec2 r(0.0f, 0.0f);
@@ -1857,7 +1633,7 @@ static path_t parseCircle(const ParserSVG& p, const ElementSVG& style, const std
 	return pts;
 }
 
-static path_t parseEllipse(const ParserSVG& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
+static path_t parseEllipse(const SVGDocument& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
 {
 	glm::vec2 c(0.0f, 0.0f);
 	glm::vec2 r(0.0f, 0.0f);
@@ -1889,7 +1665,7 @@ static path_t parseEllipse(const ParserSVG& p, const ElementSVG& style, const st
 	return pts;
 }
 
-static path_t parseLine(const ParserSVG& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
+static path_t parseLine(const SVGDocument& p, const ElementSVG& style, const std::map<std::string, std::string>& attr)
 {
 	glm::vec2 x1(0.0f, 0.0f);
 	glm::vec2 x2(0.0f, 0.0f);
@@ -1956,7 +1732,7 @@ static void collectCSSStyles(const NodeXML& node, SVGStyleResolver& resolver)
 	}
 }
 
-static void parseSVG(ParserSVG& p, const std::map<std::string, std::string>& attr)
+static void parseSVG(SVGDocument& p, const std::map<std::string, std::string>& attr)
 {
 	for (std::map<std::string, std::string>::const_iterator iter = attr.begin(); iter != attr.end(); ++iter)
 	{
@@ -2153,7 +1929,7 @@ static bounds_t imageBounds(const std::vector<ElementSVG>& shapes)
 	return bounds;
 }
 
-static void scaleToViewbox(ParserSVG& p, std::vector<ElementSVG>& shapes)
+static void scaleToViewbox(SVGDocument& p, std::vector<ElementSVG>& shapes)
 {
 	const bounds_t bounds = imageBounds(shapes);
 
@@ -2349,19 +2125,41 @@ static void apply_style_properties(ElementSVG& style,
 	}
 }
 
+static bool is_unsupported_svg_element(const std::string& tag)
+{
+	static const std::vector<std::string> unsupported = {
+		"clipPath", "filter", "foreignObject", "image", "marker", "mask", "pattern",
+		"symbol", "switch", "text", "tspan", "use"
+	};
+	return std::find(unsupported.begin(), unsupported.end(), tag) != unsupported.end();
+}
+
 static void parse_node(const NodeXML& node,
-                       ParserSVG& p,
+					   SVGDocument& document,
                        const ElementSVG& style,
                        const std::vector<const NodeXML*>& ancestors)
 {
-	ElementSVG attrib = style;
-	const std::map<std::string, std::string> properties = p.styleResolver.resolve(node, ancestors);
+	if (is_unsupported_svg_element(node.tag()))
+	{
+		std::cerr << "SVG element <" << node.tag() << "> is not supported";
+		const std::map<std::string, std::string>::const_iterator id = node.attributes().find("id");
+		if (id != node.attributes().end())
+		{
+			std::cerr << " (id: " << id->second << ")";
+		}
+		std::cerr << std::endl;
+		return;
+	}
 
-	apply_style_properties(attrib, properties, glm::length(p.viewSize));
+	ElementSVG attrib = style;
+	const std::map<std::string, std::string> properties = document.styleResolver.resolve(node, ancestors);
+
+	apply_style_properties(attrib, properties, glm::length(document.viewSize));
 
 	if (node.tag() == "svg")
 	{
-		parseSVG(p, node.attributes());
+		parseSVG(document, node.attributes());
+		document.fontSize = attrib.fontSize;
 	}
 	else if (node.tag() == "style")
 	{
@@ -2378,35 +2176,35 @@ static void parse_node(const NodeXML& node,
 	else if (node.tag() == "linearGradient")
 	{
 		const GradientSVG grad = parseGradient(node.attributes(), PAINT_LINEAR_GRADIENT);
-		p.gradients[grad.id] = grad;
-		p.currentGradient = grad.id;
+		document.gradients[grad.id] = grad;
+		document.currentGradient = grad.id;
 	}
 	else if (node.tag() == "radialGradient")
 	{
 		const GradientSVG grad = parseGradient(node.attributes(), PAINT_RADIAL_GRADIENT);
-		p.gradients[grad.id] = grad;
-		p.currentGradient = grad.id;
+		document.gradients[grad.id] = grad;
+		document.currentGradient = grad.id;
 	}
 	else if (node.tag() == "stop")
 	{
 		// Add stop to the last gradient.
-		std::map<std::string, GradientSVG>::iterator iter = p.gradients.find(p.currentGradient);
+		std::map<std::string, GradientSVG>::iterator iter = document.gradients.find(document.currentGradient);
 
-		if (iter != p.gradients.end())
+		if (iter != document.gradients.end())
 		{
 			parseGradientStop(iter->second, attrib, properties);
 		}
 	}
 	else if (node.tag() == "line")
 	{
-		std::vector<glm::vec2> pts = parseLine(p, attrib, node.attributes());
+		std::vector<glm::vec2> pts = parseLine(document, attrib, node.attributes());
 
 		std::vector<path_t> plist;
 		path_t path = createPath(attrib.xform, pts);
 		plist.push_back(path);
 		attrib.closed = false;
 
-		p.shapes.push_back(transform_shape(plist, style));
+		document.shapes.push_back(transform_shape(plist, style));
 	}
 	else if ((node.tag() == "polyline") || (node.tag() == "polygon"))
 	{
@@ -2421,7 +2219,7 @@ static void parse_node(const NodeXML& node,
 			path_t path = createPath(style.xform, pts);
 			plist.push_back(path);
 
-			p.shapes.push_back(transform_shape(plist, attrib));
+			document.shapes.push_back(transform_shape(plist, attrib));
 		}
 	}
 	else if (node.tag() == "path")
@@ -2432,49 +2230,58 @@ static void parse_node(const NodeXML& node,
 		if (iter != node.attributes().end())
 		{
 			std::vector<path_t> plist = parse_path(iter->second, attrib, attrib.closed);
-			p.shapes.push_back(transform_shape(plist, attrib));
+			document.shapes.push_back(transform_shape(plist, attrib));
 		}
 	}
 	else if (node.tag() == "rect")
 	{
-		std::vector<glm::vec2> pts = parseRect(p, attrib, node.attributes());
+		std::vector<glm::vec2> pts = parseRect(document, attrib, node.attributes());
 
 		std::vector<path_t> plist;
 		path_t path = createPath(attrib.xform, pts);
 		plist.push_back(path);
 		attrib.closed = true;
 
-		p.shapes.push_back(transform_shape(plist, attrib));
+		document.shapes.push_back(transform_shape(plist, attrib));
 	}
 	else if (node.tag() == "circle")
 	{
-		std::vector<glm::vec2> pts = parseCircle(p, attrib, node.attributes());
+		std::vector<glm::vec2> pts = parseCircle(document, attrib, node.attributes());
 
 		std::vector<path_t> plist;
 		path_t path = createPath(attrib.xform, pts);
 		plist.push_back(path);
 		attrib.closed = true;
 
-		p.shapes.push_back(transform_shape(plist, attrib));
+		document.shapes.push_back(transform_shape(plist, attrib));
 	}
 	else if (node.tag() == "ellipse")
 	{
-		std::vector<glm::vec2> pts = parseEllipse(p, attrib, node.attributes());
+		std::vector<glm::vec2> pts = parseEllipse(document, attrib, node.attributes());
 
 		std::vector<path_t> plist;
 		path_t path = createPath(attrib.xform, pts);
 		plist.push_back(path);
 		attrib.closed = true;
 
-		p.shapes.push_back(transform_shape(plist, attrib));
+		document.shapes.push_back(transform_shape(plist, attrib));
 	}
 
 	for (std::vector<NodeXML>::const_iterator n = node.children().begin(); n != node.children().end(); n++)
 	{
 		std::vector<const NodeXML*> childAncestors = ancestors;
 		childAncestors.push_back(&node);
-		parse_node(*n, p, attrib, childAncestors);
+		parse_node(*n, document, attrib, childAncestors);
 	}
+}
+
+static SVGDocument parse_svg_document(const NodeXML& xml)
+{
+	SVGDocument document;
+	ElementSVG defaultStyle;
+	collectCSSStyles(xml, document.styleResolver);
+	parse_node(xml, document, defaultStyle, std::vector<const NodeXML*>());
+	return document;
 }
 
 /** interpolates the color of gradients.
@@ -3146,6 +2953,38 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 	// std::cout << print_vertices(vertices) << std::endl;
 }
 
+static void tessellate_shapes(GraphicsSVG& svg, const std::vector<ElementSVG>& shapes)
+{
+	size_t z = 0;
+	for (std::vector<ElementSVG>::const_iterator shape = shapes.begin(); shape != shapes.end(); ++shape)
+	{
+		for (std::vector<path_t>::const_iterator path = shape->paths.begin(); path != shape->paths.end(); ++path)
+		{
+			for (size_t i = 0; i < shape->paintOrder.size(); i++)
+			{
+				switch (shape->paintOrder[i])
+				{
+					case ORDER_STROKE:
+						if (shape->stroke.type != PAINT_NONE)
+						{
+							add_shape_contour(svg, *shape, *path, z);
+						}
+						break;
+					case ORDER_FILL:
+						if (shape->fill.type != PAINT_NONE)
+						{
+							add_shape_surface(svg, *shape, *path, z);
+						}
+						break;
+					default:
+						break;
+				}
+				z++;
+			}
+		}
+	}
+}
+
 GraphicsSVG::GraphicsSVG(const std::string& file_name) :
 	m_shapes()
 {
@@ -3174,18 +3013,13 @@ GraphicsSVG::GraphicsSVG(const std::string& file_name) :
 	xml.parse(content);
 	// std::cout << xml.print() << std::endl;
 
-	// parse file content
-	ParserSVG p;
-	ElementSVG attributes;
-
-	collectCSSStyles(xml, p.styleResolver);
-	parse_node(xml, p, attributes, std::vector<const NodeXML*>());
+	SVGDocument document = parse_svg_document(xml);
 
 	// Create gradients after all definitions have been parsed
-	fillGradients(p.shapes, p.gradients, p.viewMin, p.viewSize, attributes.fontSize);
+	fillGradients(document.shapes, document.gradients, document.viewMin, document.viewSize, document.fontSize);
 
 	// Scale to viewBox
-	scaleToViewbox(p, p.shapes);
+	scaleToViewbox(document, document.shapes);
 
 	// std::cout << "########## parsing successful" << std::endl;
 	// std::cout << "bounding box: (" << p.viewMin.x << ", " << p.viewMin.y << ", " << p.viewSize.x << ", " << p.viewSize.y << ")" << std::endl;
@@ -3195,38 +3029,7 @@ GraphicsSVG::GraphicsSVG(const std::string& file_name) :
 	// std::cout << print_gradient(iter->second) << std::endl;
 	// }
 
-	size_t z = 0;
-	for (std::vector<ElementSVG>::const_iterator shape = p.shapes.begin(); shape != p.shapes.end(); ++shape)
-	{
-		// std::cout << print_shape(*shape) << std::endl;
-
-		for (std::vector<path_t>::const_iterator path = shape->paths.begin(); path != shape->paths.end(); ++path)
-		{
-			for (size_t i = 0; i < shape->paintOrder.size(); i++)
-			{
-				switch (shape->paintOrder[i])
-				{
-					case ORDER_STROKE:
-
-						if (shape->stroke.type != PAINT_NONE)
-						{
-							add_shape_contour(*this, *shape, *path, z);
-						}
-						break;
-					case ORDER_FILL:
-
-						if (shape->fill.type != PAINT_NONE)
-						{
-							add_shape_surface(*this, *shape, *path, z);
-						}
-						break;
-					default:
-						break;
-				}
-				z++;
-			}
-		}
-	}
+	tessellate_shapes(*this, document.shapes);
 }
 
 GraphicsSVG::~GraphicsSVG(void)
