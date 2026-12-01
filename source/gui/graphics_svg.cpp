@@ -9,6 +9,7 @@
 #include "util/node_css.h"
 #include "util/resource_manager.h"
 #include <algorithm>
+#include <cctype>
 #include <iostream>
 #include <string.h>
 #include <sstream>
@@ -198,11 +199,35 @@ class GradientSVG : public Paint
 		}
 };
 
+	class CSSRuleSVG
+	{
+		public:
+			std::string selector;
+			std::map<std::string, std::string> attributes;
+			std::map<std::string, bool> importantProperties;
+			size_t specificity;
+			size_t order;
+
+			CSSRuleSVG(const std::string& selector_,
+			           const std::map<std::string, std::string>& attributes_,
+			           const std::map<std::string, bool>& importantProperties_,
+			           const size_t specificity_,
+			           const size_t order_) :
+				selector(selector_),
+				attributes(attributes_),
+				importantProperties(importantProperties_),
+				specificity(specificity_),
+				order(order_)
+			{
+			}
+	};
+
 class ParserSVG
 {
 	public:
 		std::vector<ElementSVG> shapes;
 		std::map<std::string, GradientSVG> gradients;
+			std::vector<CSSRuleSVG> cssRules;
 		std::string currentGradient;
 
 		glm::vec2 viewMin;
@@ -214,6 +239,7 @@ class ParserSVG
 		ParserSVG(void) :
 			shapes(),
 			gradients(),
+			cssRules(),
 			currentGradient(""),
 			viewMin(0.0f, 0.0f),
 			viewSize(0.0f, 0.0f),
@@ -1958,17 +1984,311 @@ static path_t parsePoly(const std::map<std::string, std::string>& attr)
 
 /************************************************************* general SVG text parsing functions */
 
-static void parseCSSStyle(ParserSVG&, const std::string& content)
+static bool is_css_identifier_char(const char ch)
 {
+	return (std::isalnum(static_cast<unsigned char>(ch)) != 0) || (ch == '_') || (ch == '-');
+}
+
+static bool matches_css_compound(const std::string& selector, const NodeXML& node, size_t& specificity)
+{
+	const std::string trimmed = trim(selector);
+	const std::map<std::string, std::string>& attributes = node.attributes();
+
+	if (trimmed.empty())
+	{
+		return false;
+	}
+
+	size_t position = 0;
+	specificity = 0;
+	if ((trimmed[position] == '*') || is_css_identifier_char(trimmed[position]))
+	{
+		if (trimmed[position] != '*')
+		{
+			const size_t start = position;
+			while ((position < trimmed.size()) && is_css_identifier_char(trimmed[position]))
+			{
+				position++;
+			}
+			if (trimmed.substr(start, position - start) != node.tag())
+			{
+				return false;
+			}
+			specificity += 1;
+		}
+		else
+		{
+			position++;
+		}
+	}
+
+	while (position < trimmed.size())
+	{
+		const char marker = trimmed[position++];
+		if ((marker != '.') && (marker != '#'))
+		{
+			return false;
+		}
+		const size_t start = position;
+		while ((position < trimmed.size()) && is_css_identifier_char(trimmed[position]))
+		{
+			position++;
+		}
+		if (start == position)
+		{
+			return false;
+		}
+		const std::string name = trimmed.substr(start, position - start);
+		if (marker == '#')
+		{
+			const std::map<std::string, std::string>::const_iterator id = attributes.find("id");
+			if ((id == attributes.end()) || (id->second != name))
+			{
+				return false;
+			}
+			specificity += 100;
+		}
+		else
+		{
+			const std::map<std::string, std::string>::const_iterator classes = attributes.find("class");
+			if (classes == attributes.end())
+			{
+				return false;
+			}
+			std::istringstream classStream(classes->second);
+			std::string className;
+			bool found = false;
+			while (classStream >> className)
+			{
+				found = found || (className == name);
+			}
+			if (!found)
+			{
+				return false;
+			}
+			specificity += 10;
+		}
+	}
+
+	return true;
+}
+
+static bool matches_css_selector(const std::string& selector,
+								 const NodeXML& node,
+								 const std::vector<const NodeXML*>& ancestors,
+								 size_t& specificity)
+{
+	std::istringstream selectorStream(trim(selector));
+	std::vector<std::string> components;
+	std::string component;
+	while (selectorStream >> component)
+	{
+		components.push_back(component);
+	}
+	if (components.empty())
+	{
+		return false;
+	}
+
+	size_t componentSpecificity = 0;
+	if (!matches_css_compound(components.back(), node, componentSpecificity))
+	{
+		return false;
+	}
+	specificity = componentSpecificity;
+	size_t ancestorPosition = ancestors.size();
+	for (size_t selectorPosition = components.size() - 1; selectorPosition > 0; selectorPosition--)
+	{
+		bool found = false;
+		while (ancestorPosition > 0)
+		{
+			const NodeXML& ancestor = *ancestors[--ancestorPosition];
+			if (matches_css_compound(components[selectorPosition - 1], ancestor, componentSpecificity))
+			{
+				specificity += componentSpecificity;
+				found = true;
+				break;
+			}
+		}
+		if (!found)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+static size_t css_selector_specificity(const std::string& selector)
+{
+	size_t specificity = 0;
+	std::istringstream selectorStream(trim(selector));
+	std::string component;
+	while (selectorStream >> component)
+	{
+		size_t position = 0;
+		if (!component.empty() && (component[position] != '*') && (component[position] != '.') && (component[position] != '#'))
+		{
+			while ((position < component.size()) && is_css_identifier_char(component[position]))
+			{
+				position++;
+			}
+			specificity++;
+		}
+		while (position < component.size())
+		{
+			if (component[position] == '#') specificity += 100;
+			else if (component[position] == '.') specificity += 10;
+			position++;
+			while ((position < component.size()) && is_css_identifier_char(component[position]))
+			{
+				position++;
+			}
+		}
+	}
+	return specificity;
+}
+
+static void parseCSSStyle(ParserSVG& parser, const std::string& content)
+{
+	std::string cssContent = std::regex_replace(content, std::regex(R"(/\*[\s\S]*?\*/)"), "");
 	NodeCSS css;
+	css.parse(cssContent);
+	size_t order = parser.cssRules.size();
 
-	css.parse(content);
+	for (std::vector<NodeCSS>::const_iterator node = css.children().begin(); node != css.children().end(); ++node)
+	{
+		std::stringstream selectors(node->selector());
+		std::string selector;
+		while (std::getline(selectors, selector, ','))
+		{
+			const std::string normalized = trim(selector);
+			std::map<std::string, std::string> declarations = node->attributes();
+			std::map<std::string, bool> importantProperties;
+			for (std::map<std::string, std::string>::iterator declaration = declarations.begin(); declaration != declarations.end(); ++declaration)
+			{
+				const size_t importantPosition = declaration->second.find("!important");
+				if (importantPosition != std::string::npos)
+				{
+					declaration->second = trim(declaration->second.substr(0, importantPosition));
+					importantProperties[declaration->first] = true;
+				}
+			}
+			parser.cssRules.push_back(CSSRuleSVG(normalized, declarations, importantProperties,
+			                                      css_selector_specificity(normalized), order++));
+		}
+	}
+}
 
-	// const std::vector<NodeCSS>& nodes = css.children();
-	// for (std::vector<NodeCSS>::const_iterator n = nodes.begin(); n != nodes.end(); ++n)
-	// {
-	// std::cout << n->print() << std::endl;
-	// }
+static std::vector<const CSSRuleSVG*> matching_css_rules(const ParserSVG& parser,
+												 const NodeXML& node,
+												 const std::vector<const NodeXML*>& ancestors)
+{
+	std::vector<const CSSRuleSVG*> result;
+	for (std::vector<CSSRuleSVG>::const_iterator rule = parser.cssRules.begin(); rule != parser.cssRules.end(); ++rule)
+	{
+		size_t specificity = 0;
+		if (matches_css_selector(rule->selector, node, ancestors, specificity))
+		{
+			result.push_back(&(*rule));
+		}
+	}
+	std::stable_sort(result.begin(), result.end(), [](const CSSRuleSVG* left, const CSSRuleSVG* right)
+	{
+		if (left->specificity != right->specificity)
+		{
+			return left->specificity < right->specificity;
+		}
+		return left->order < right->order;
+	});
+	return result;
+}
+
+static void collectCSSStyles(const NodeXML& node, ParserSVG& parser)
+{
+	if (node.tag() == "style")
+	{
+		parseCSSStyle(parser, node.content());
+	}
+	for (std::vector<NodeXML>::const_iterator child = node.children().begin(); child != node.children().end(); ++child)
+	{
+		collectCSSStyles(*child, parser);
+	}
+}
+
+static std::map<std::string, std::string> resolved_style_properties(const ParserSVG& parser,
+																 const NodeXML& node,
+																 const std::vector<const NodeXML*>& ancestors)
+{
+	std::map<std::string, std::string> result;
+	for (std::map<std::string, std::string>::const_iterator attr = node.attributes().begin(); attr != node.attributes().end(); ++attr)
+	{
+		if ((attr->first != "class") && (attr->first != "style"))
+		{
+			result[attr->first] = attr->second;
+		}
+	}
+
+	const std::vector<const CSSRuleSVG*> rules = matching_css_rules(parser, node, ancestors);
+	std::map<std::string, std::string> importantDeclarations;
+	for (std::vector<const CSSRuleSVG*>::const_iterator rule = rules.begin(); rule != rules.end(); ++rule)
+	{
+		for (std::map<std::string, std::string>::const_iterator attr = (*rule)->attributes.begin(); attr != (*rule)->attributes.end(); ++attr)
+		{
+			if ((*rule)->importantProperties.find(attr->first) != (*rule)->importantProperties.end())
+			{
+				importantDeclarations[attr->first] = attr->second;
+			}
+			else
+			{
+				result[attr->first] = attr->second;
+			}
+		}
+	}
+
+	const std::map<std::string, std::string>::const_iterator inlineStyle = node.attributes().find("style");
+	if (inlineStyle != node.attributes().end())
+	{
+		const std::map<std::string, std::string> declarations = parse_style(inlineStyle->second);
+		for (std::map<std::string, std::string>::const_iterator attr = declarations.begin(); attr != declarations.end(); ++attr)
+		{
+			const size_t importantPosition = attr->second.find("!important");
+			if (importantPosition == std::string::npos)
+			{
+				result[attr->first] = attr->second;
+			}
+			else
+			{
+				importantDeclarations[attr->first] = trim(attr->second.substr(0, importantPosition));
+			}
+		}
+	}
+	for (std::map<std::string, std::string>::const_iterator declaration = importantDeclarations.begin(); declaration != importantDeclarations.end(); ++declaration)
+	{
+		result[declaration->first] = declaration->second;
+	}
+	return result;
+}
+
+static void apply_style_properties(ElementSVG& style,
+								  const std::map<std::string, std::string>& properties,
+								  const float viewLength)
+{
+		const char* priorityProperties[] = {"fill", "stroke"};
+		for (size_t i = 0; i < (sizeof(priorityProperties) / sizeof(priorityProperties[0])); i++)
+		{
+			const std::map<std::string, std::string>::const_iterator property = properties.find(priorityProperties[i]);
+			if (property != properties.end())
+			{
+				parseAttr(style, property->first, property->second, viewLength);
+			}
+		}
+		for (std::map<std::string, std::string>::const_iterator property = properties.begin(); property != properties.end(); ++property)
+		{
+			if ((property->first != "fill") && (property->first != "stroke"))
+			{
+				parseAttr(style, property->first, property->second, viewLength);
+			}
+		}
 }
 
 static void parseSVG(ParserSVG& p, const std::map<std::string, std::string>& attr)
@@ -2065,7 +2385,11 @@ static GradientSVG parseGradient(const std::map<std::string, std::string>& attr,
 		grad.radial.cx = {50.0f, UNITS_PERCENT};
 		grad.radial.cy = {50.0f, UNITS_PERCENT};
 		grad.radial.r  = {50.0f, UNITS_PERCENT};
+		grad.radial.fx = grad.radial.cx;
+		grad.radial.fy = grad.radial.cy;
 	}
+	bool hasFocalX = false;
+	bool hasFocalY = false;
 
 	for (std::map<std::string, std::string>::const_iterator iter = attr.begin(); iter != attr.end(); ++iter)
 	{
@@ -2111,10 +2435,12 @@ static GradientSVG parseGradient(const std::map<std::string, std::string>& attr,
 		else if (iter->first == "fx")
 		{
 			grad.radial.fx = parseCoordinateRaw(iter->second);
+			hasFocalX = true;
 		}
 		else if (iter->first == "fy")
 		{
 			grad.radial.fy = parseCoordinateRaw(iter->second);
+			hasFocalY = true;
 		}
 		else if (iter->first == "x1")
 		{
@@ -2151,6 +2477,14 @@ static GradientSVG parseGradient(const std::map<std::string, std::string>& attr,
 		{
 			grad.ref = iter->second;
 		}
+	}
+	if ((grad.type == PAINT_RADIAL_GRADIENT) && !hasFocalX)
+	{
+		grad.radial.fx = grad.radial.cx;
+	}
+	if ((grad.type == PAINT_RADIAL_GRADIENT) && !hasFocalY)
+	{
+		grad.radial.fy = grad.radial.cy;
 	}
 
 	return grad;
@@ -2372,14 +2706,14 @@ static void fillGradients(std::vector<ElementSVG>& shapes,
 	}
 }
 
-static void parse_node(const NodeXML& node, ParserSVG& p, const ElementSVG& style)
+static void parse_node(const NodeXML& node,
+					   ParserSVG& p,
+					   const ElementSVG& style,
+					   const std::vector<const NodeXML*>& ancestors)
 {
 	ElementSVG attrib = style;
-
-	for (std::map<std::string, std::string>::const_iterator iter = node.attributes().begin(); iter != node.attributes().end(); ++iter)
-	{
-		parseAttr(attrib, iter->first, iter->second, glm::length(p.viewSize));
-	}
+	const std::map<std::string, std::string> properties = resolved_style_properties(p, node, ancestors);
+	apply_style_properties(attrib, properties, glm::length(p.viewSize));
 
 	if (node.tag() == "svg")
 	{
@@ -2387,7 +2721,7 @@ static void parse_node(const NodeXML& node, ParserSVG& p, const ElementSVG& styl
 	}
 	else if (node.tag() == "style")
 	{
-		parseCSSStyle(p, node.content());
+		// Stylesheets were collected before parsing the SVG tree.
 	}
 	else if (node.tag() == "defs")
 	{
@@ -2416,7 +2750,7 @@ static void parse_node(const NodeXML& node, ParserSVG& p, const ElementSVG& styl
 
 		if (iter != p.gradients.end())
 		{
-			parseGradientStop(iter->second, attrib, node.attributes());
+			parseGradientStop(iter->second, attrib, properties);
 		}
 	}
 	else if (node.tag() == "line")
@@ -2493,7 +2827,9 @@ static void parse_node(const NodeXML& node, ParserSVG& p, const ElementSVG& styl
 
 	for (std::vector<NodeXML>::const_iterator n = node.children().begin(); n != node.children().end(); n++)
 	{
-		parse_node(*n, p, attrib);
+		std::vector<const NodeXML*> childAncestors = ancestors;
+		childAncestors.push_back(&node);
+		parse_node(*n, p, attrib, childAncestors);
 	}
 }
 
@@ -2538,7 +2874,56 @@ static glm::vec4 interpolate_gradient(const Paint& paint, const glm::vec2& point
 	}
 	else if (paint.type == PAINT_RADIAL_GRADIENT)
 	{
-		return paint.stops.begin()->second;
+		const glm::vec4 pc = paint.xform * glm::vec4(point.x, point.y, 0.0f, 1.0f);
+		const glm::vec2 position(pc.x, pc.y);
+		const glm::vec2 direction = position - paint.f;
+		const float directionLength = glm::dot(direction, direction);
+		float t = 0.0f;
+
+		if (directionLength > 1e-12f)
+		{
+			const float focusDirection = glm::dot(paint.f, direction);
+			const float discriminant = focusDirection * focusDirection +
+			                           (1.0f - glm::dot(paint.f, paint.f)) * directionLength;
+			if (discriminant > 0.0f)
+			{
+				const float boundaryScale = (-focusDirection + sqrtf(discriminant)) / directionLength;
+				if (boundaryScale > 1e-12f)
+				{
+					t = 1.0f / boundaryScale;
+				}
+			}
+		}
+
+		if (paint.spread == SPREAD_PAD)
+		{
+			t = std::max(0.0f, std::min(t, 1.0f));
+		}
+		else if (paint.spread == SPREAD_REPEAT)
+		{
+			t -= floorf(t);
+		}
+		else if (paint.spread == SPREAD_REFLECT)
+		{
+			t = fmodf(fabsf(t), 2.0f);
+			if (t > 1.0f)
+			{
+				t = 2.0f - t;
+			}
+		}
+
+		if (t <= paint.stops.begin()->first)
+		{
+			return paint.stops.begin()->second;
+		}
+		if (t >= paint.stops.rbegin()->first)
+		{
+			return paint.stops.rbegin()->second;
+		}
+		const std::map<float, glm::vec4>::const_iterator upper = paint.stops.upper_bound(t);
+		const std::map<float, glm::vec4>::const_iterator lower = std::prev(upper);
+		const float factor = (t - lower->first) / (upper->first - lower->first);
+		return glm::mix(lower->second, upper->second, factor);
 	}
 	throw std::runtime_error("no gradient for interpolation");
 }
@@ -3145,7 +3530,8 @@ GraphicsSVG::GraphicsSVG(const std::string& file_name) :
 	ParserSVG p;
 	ElementSVG attributes;
 
-	parse_node(xml, p, attributes);
+	collectCSSStyles(xml, p);
+	parse_node(xml, p, attributes, std::vector<const NodeXML*>());
 
 	// Create gradients after all definitions have been parsed
 	fillGradients(p.shapes, p.gradients, p.viewMin, p.viewSize, attributes.fontSize);
