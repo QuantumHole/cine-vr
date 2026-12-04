@@ -623,13 +623,13 @@ static glm::mat4 parseTransform(const std::string& str)
 
 static std::string parseUrl(const std::string& text)
 {
-	// regular expression for "url(#gradientName)" or "url(gradientName)"
-	std::regex regex(R"(url\(\s*#?(\w+)\s*\))");
+	// Accept quoted and unquoted local fragment references.
+	std::regex regex(R"(url\(\s*(['"]?)#?([A-Za-z_][\w:.-]*)\1\s*\))");
 	std::smatch match;
 
-	if (std::regex_search(text, match, regex) && (match.size() > 1))
+	if (std::regex_search(text, match, regex) && (match.size() > 2))
 	{
-		return match[1].str();
+		return match[2].str();
 	}
 	return "";
 }
@@ -1158,6 +1158,8 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 	std::vector<path_t> plist;
 	glm::vec2 start(0.0f, 0.0f);
 	glm::vec2 last(0.0f, 0.0f);
+	glm::vec2 lastControl(0.0f, 0.0f);
+	char previousCommand = '\0';
 
 	for (size_t i = 0; i < path.size(); i++)
 	{
@@ -1174,7 +1176,9 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 
 		if (cmd && (args.size() == req_args))
 		{
+			const char segmentCommand = cmd;
 			glm::vec2 current = last;
+			glm::vec2 control = last;
 			switch (cmd)
 			{
 				case 'm':
@@ -1223,6 +1227,7 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 					const glm::vec2 p1 = ((cmd == 'c') ? (last + v1) : v1);
 					const glm::vec2 p2 = ((cmd == 'c') ? (last + v2) : v2);
 					current = ((cmd == 'c') ? (last + v3) : v3);
+					control = p2;
 					complete_bezier_points(pts, last, p1, p2, current);
 				}
 				break;
@@ -1231,9 +1236,12 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 				{
 					const glm::vec2 v1(args[0], args[1]);
 					const glm::vec2 v2(args[2], args[3]);
-					const glm::vec2 p1 = 2.0f * last - pts[pts.size() - 1];
+					const bool hasPreviousCubic = (previousCommand == 'C') || (previousCommand == 'c') ||
+					                              (previousCommand == 'S') || (previousCommand == 's');
+					const glm::vec2 p1 = hasPreviousCubic ? (2.0f * last - lastControl) : last;
 					const glm::vec2 p2 = ((cmd == 's') ? (last + v1) : v1);
 					current = ((cmd == 's') ? (last + v2) : v2);
+					control = p2;
 					complete_bezier_points(pts, last, p1, p2, current);
 				}
 				break;
@@ -1250,6 +1258,7 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 					const glm::vec2 c1 = last + 2.0f / 3.0f * (c0 - last);
 					const glm::vec2 c2 = current + 2.0f / 3.0f * (c0 - current);
 
+					control = c0;
 					complete_bezier_points(pts, last, c1, c2, current);
 				}
 				break;
@@ -1259,12 +1268,15 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 					const glm::vec2 v1(args[0], args[1]);
 
 					current = ((cmd == 't') ? (last + v1) : v1);
-					const glm::vec2 c0 = 2.0f * last - pts[pts.size() - 1];
+					const bool hasPreviousQuadratic = (previousCommand == 'Q') || (previousCommand == 'q') ||
+					                                  (previousCommand == 'T') || (previousCommand == 't');
+					const glm::vec2 c0 = hasPreviousQuadratic ? (2.0f * last - lastControl) : last;
 
 					// Convert to cubix bezier
 					const glm::vec2 c1 = last + 2.0f / 3.0f * (c0 - last);
 					const glm::vec2 c2 = current + 2.0f / 3.0f * (c0 - current);
 
+					control = c0;
 					complete_bezier_points(pts, last, c1, c2, current);
 				}
 				break;
@@ -1291,6 +1303,8 @@ static std::vector<path_t> parse_path(const std::string& text, const ElementSVG&
 			// every command may be continued/repeated with additional arguments.
 			// Do not clear the current state of command.
 			last = current;
+			lastControl = control;
+			previousCommand = segmentCommand;
 		}
 	}
 
@@ -1712,7 +1726,7 @@ static glm::mat4 scaleGradient(const glm::mat4& xform, const glm::vec2& offset, 
 	const glm::mat4 translation = glm::translate(glm::mat4(1.0f), glm::vec3(offset.x, offset.y, 0.0f));
 	const glm::mat4 scale = glm::scale(glm::mat4(1.0f), glm::vec3(scaleValue.x, scaleValue.y, 1.0f));
 
-	return glm::inverse(scale * translation * xform);
+	return xform * glm::inverse(scale * translation);
 }
 
 static bounds_t imageBounds(const std::vector<ElementSVG>& shapes)
@@ -1799,68 +1813,84 @@ static Paint assignGradient(const std::map<std::string, GradientSVG>& gradients,
 	Paint paint;
 
 	std::map<std::string, GradientSVG>::const_iterator iter = gradients.find(id);
-
-	if (iter == gradients.end())
+	if (iter != gradients.end())
 	{
-		return paint;
-	}
-	const GradientSVG& grad = iter->second;
-
-	while (iter != gradients.end())
-	{
-		if (iter->second.stops.size() > 0)
+		const GradientSVG& grad = iter->second;
+		while (iter != gradients.end())
 		{
-			paint.stops = iter->second.stops;
-			break;
+			if (iter->second.stops.size() > 0)
+			{
+				paint.stops = iter->second.stops;
+				break;
+			}
+			iter = gradients.find(iter->second.ref);
 		}
-		iter = gradients.find(iter->second.ref);
+
+		// The shape width and height.
+		const glm::vec2 origin = (grad.globalUnits ? viewMin : localBounds.first);
+		const glm::vec2 size = (grad.globalUnits ? viewSize : (localBounds.second - localBounds.first));
+		bool valid = true;
+
+		if (grad.type == PAINT_LINEAR_GRADIENT)
+		{
+			glm::vec2 p1;
+			p1.x = convertToPixels(fontSize, grad.linear.x1, origin.x, size.x, true);
+			p1.y = convertToPixels(fontSize, grad.linear.y1, origin.y, size.y, true);
+			glm::vec2 p2;
+			p2.x = convertToPixels(fontSize, grad.linear.x2, origin.x, size.x, true);
+			p2.y = convertToPixels(fontSize, grad.linear.y2, origin.y, size.y, true);
+
+			// Calculate transform aligned to the line
+			const glm::vec2 d = p2 - p1;
+			const float s = glm::length(d);
+			const float angle = atan2f(d.y, d.x);
+
+			const glm::mat4 scale = glm::scale(glm::mat4(1.0f), glm::vec3(s, 1.0f, 1.0f));
+			const glm::mat4 translation = glm::translate(glm::mat4(1.0f), glm::vec3(p1.x, p1.y, 0.0f));
+			const glm::mat4 rotation = glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0.0f, 0.0f, 1.0f));
+
+			paint.xform = glm::inverse(translation * rotation * scale);
+		}
+		else if (grad.type == PAINT_RADIAL_GRADIENT)
+		{
+			glm::vec2 c;
+			c.x = convertToPixels(fontSize, grad.radial.cx, origin.x, size.x, true);
+			c.y = convertToPixels(fontSize, grad.radial.cy, origin.y, size.y, true);
+			glm::vec2 f;
+			f.x = convertToPixels(fontSize, grad.radial.fx, origin.x, size.x, true);
+			f.y = convertToPixels(fontSize, grad.radial.fy, origin.y, size.y, true);
+			glm::vec2 radii;
+			if (grad.globalUnits)
+			{
+				const float sl = sqrtf(viewSize.x * viewSize.x + viewSize.y * viewSize.y) / sqrtf(2.0f);
+				const float r = convertToPixels(fontSize, grad.radial.r, 0.0f, sl);
+				radii = glm::vec2(r);
+			}
+			else
+			{
+				const float r = convertToPixels(fontSize, grad.radial.r, 0.0f, 1.0f, true);
+				radii = size * r;
+			}
+			if ((radii.x <= 1e-6f) || (radii.y <= 1e-6f))
+			{
+				valid = false;
+			}
+			else
+			{
+				const glm::mat4 scale = glm::scale(glm::mat4(1.0f), glm::vec3(radii.x, radii.y, 1.0f));
+				const glm::mat4 translation = glm::translate(glm::mat4(1.0f), glm::vec3(c.x, c.y, 0.0f));
+				paint.xform = glm::inverse(translation * scale);
+				paint.f = (f - c) / radii;
+			}
+		}
+
+		if (valid)
+		{
+			paint.xform = paint.xform * glm::inverse(grad.xform) * glm::inverse(xform);
+			paint.spread = grad.spread;
+			paint.type = grad.type;
+		}
 	}
-
-	// The shape width and height.
-	const glm::vec2 origin = (grad.globalUnits ? viewMin : localBounds.first);
-	const glm::vec2 size = (grad.globalUnits ? viewSize : (localBounds.second - localBounds.first));
-
-	if (grad.type == PAINT_LINEAR_GRADIENT)
-	{
-		glm::vec2 p1;
-		p1.x = convertToPixels(fontSize, grad.linear.x1, origin.x, size.x, true);
-		p1.y = convertToPixels(fontSize, grad.linear.y1, origin.y, size.y, true);
-		glm::vec2 p2;
-		p2.x = convertToPixels(fontSize, grad.linear.x2, origin.x, size.x, true);
-		p2.y = convertToPixels(fontSize, grad.linear.y2, origin.y, size.y, true);
-
-		// Calculate transform aligned to the line
-		const glm::vec2 d = p2 - p1;
-		const float s = glm::length(d);
-		const float angle = atan2f(d.y, d.x);
-
-		const glm::mat4 scale = glm::scale(glm::mat4(1.0f), glm::vec3(s, 1.0f, 1.0f));
-		const glm::mat4 translation = glm::translate(glm::mat4(1.0f), glm::vec3(p1.x, p1.y, 0.0f));
-		const glm::mat4 rotation = glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0.0f, 0.0f, 1.0f));
-
-		paint.xform = translation * rotation * scale;
-	}
-	else if (grad.type == PAINT_RADIAL_GRADIENT)
-	{
-		glm::vec2 c;
-		c.x = convertToPixels(fontSize, grad.radial.cx, origin.x, size.x, true);
-		c.y = convertToPixels(fontSize, grad.radial.cy, origin.y, size.y, true);
-		glm::vec2 f;
-		f.x = convertToPixels(fontSize, grad.radial.fx, origin.x, size.x, true);
-		f.y = convertToPixels(fontSize, grad.radial.fy, origin.y, size.y, true);
-		const float sl = sqrtf(size.x * size.x + size.y * size.y) / sqrtf(2.0f);
-		const float r  = convertToPixels(fontSize, grad.radial.r, 0, sl);
-
-		// Calculate transform aligned to the circle
-		const glm::mat4 scale = glm::scale(glm::mat4(1.0f), glm::vec3(r, r, 1.0f));
-		const glm::mat4 translation = glm::translate(glm::mat4(1.0f), glm::vec3(c.x, c.y, 0.0f));
-		paint.xform = translation * scale;
-		paint.f = f / r;
-	}
-
-	paint.xform = xform * grad.xform * paint.xform;
-	paint.spread = grad.spread;
-	paint.type = grad.type;
 
 	return paint;
 }
@@ -1950,7 +1980,8 @@ class SVGParserContext
 static void parse_node(const NodeXML& node,
 					   SVGParserContext& context,
                        const ElementSVG& style,
-                       const std::vector<const NodeXML*>& ancestors)
+					   const std::vector<const NodeXML*>& ancestors,
+					   const bool insideDefs)
 {
 	if (is_unsupported_svg_element(node.tag()))
 	{
@@ -1969,6 +2000,7 @@ static void parse_node(const NodeXML& node,
 	const std::map<std::string, std::string> properties = context.styleResolver.resolve(node, ancestors);
 
 	apply_style_properties(attrib, properties, glm::length(document.viewSize));
+	const bool renderGeometry = !insideDefs && attrib.visible;
 
 	if (node.tag() == "svg")
 	{
@@ -2009,7 +2041,7 @@ static void parse_node(const NodeXML& node,
 			parseGradientStop(iter->second, attrib, properties);
 		}
 	}
-	else if (node.tag() == "line")
+	else if (renderGeometry && (node.tag() == "line"))
 	{
 		std::vector<glm::vec2> pts = parseLine(document, attrib, node.attributes());
 
@@ -2020,7 +2052,7 @@ static void parse_node(const NodeXML& node,
 
 		document.shapes.push_back(transform_shape(plist, style));
 	}
-	else if ((node.tag() == "polyline") || (node.tag() == "polygon"))
+	else if (renderGeometry && ((node.tag() == "polyline") || (node.tag() == "polygon")))
 	{
 		std::map<std::string, std::string>::const_iterator iter = node.attributes().find("points");
 
@@ -2036,7 +2068,7 @@ static void parse_node(const NodeXML& node,
 			document.shapes.push_back(transform_shape(plist, attrib));
 		}
 	}
-	else if (node.tag() == "path")
+	else if (renderGeometry && (node.tag() == "path"))
 	{
 		/* parse attribute "d" last to include all style attributes in this tag. */
 		std::map<std::string, std::string>::const_iterator iter = node.attributes().find("d");
@@ -2047,7 +2079,7 @@ static void parse_node(const NodeXML& node,
 			document.shapes.push_back(transform_shape(plist, attrib));
 		}
 	}
-	else if (node.tag() == "rect")
+	else if (renderGeometry && (node.tag() == "rect"))
 	{
 		std::vector<glm::vec2> pts = parseRect(document, attrib, node.attributes());
 
@@ -2058,7 +2090,7 @@ static void parse_node(const NodeXML& node,
 
 		document.shapes.push_back(transform_shape(plist, attrib));
 	}
-	else if (node.tag() == "circle")
+	else if (renderGeometry && (node.tag() == "circle"))
 	{
 		std::vector<glm::vec2> pts = parseCircle(document, attrib, node.attributes());
 
@@ -2069,7 +2101,7 @@ static void parse_node(const NodeXML& node,
 
 		document.shapes.push_back(transform_shape(plist, attrib));
 	}
-	else if (node.tag() == "ellipse")
+	else if (renderGeometry && (node.tag() == "ellipse"))
 	{
 		std::vector<glm::vec2> pts = parseEllipse(document, attrib, node.attributes());
 
@@ -2085,7 +2117,7 @@ static void parse_node(const NodeXML& node,
 	{
 		std::vector<const NodeXML*> childAncestors = ancestors;
 		childAncestors.push_back(&node);
-		parse_node(*n, context, attrib, childAncestors);
+		parse_node(*n, context, attrib, childAncestors, insideDefs || (node.tag() == "defs"));
 	}
 }
 
@@ -2094,7 +2126,7 @@ static SVGDocument parse_svg_document(const NodeXML& xml)
 	SVGParserContext context;
 	ElementSVG defaultStyle;
 	collectCSSStyles(xml, context.styleResolver);
-	parse_node(xml, context, defaultStyle, std::vector<const NodeXML*>());
+	parse_node(xml, context, defaultStyle, std::vector<const NodeXML*>(), false);
 	return context.document;
 }
 
@@ -2111,7 +2143,7 @@ static glm::vec4 interpolate_gradient(const Paint& paint, const glm::vec2& point
 	}
 	else if (paint.type == PAINT_LINEAR_GRADIENT)
 	{
-		const glm::vec4 pc = paint.xform * glm::vec4(point.x, point.y, 0.0f, 0.0f);
+		const glm::vec4 pc = paint.xform * glm::vec4(point.x, point.y, 0.0f, 1.0f);
 		const float t = pc.x;
 
 		// std::cout << "linear gradient at " << print_vec2(point) << "\t->\t" << t << std::endl;
@@ -2736,6 +2768,39 @@ static void add_shape_contour(GraphicsSVG& svg, const ElementSVG& shape, const s
 	// std::cout << print_vertices(vertices) << std::endl;
 }
 
+static void add_radial_gradient_triangle(const Paint& paint,
+                                         const glm::vec2& a,
+                                         const glm::vec2& b,
+                                         const glm::vec2& c,
+                                         const size_t depth,
+                                         const float z,
+                                         std::vector<Vertex>& vertices,
+                                         std::vector<GLuint>& indices)
+{
+	if (depth > 0)
+	{
+		const glm::vec2 ab = (a + b) * 0.5f;
+		const glm::vec2 bc = (b + c) * 0.5f;
+		const glm::vec2 ca = (c + a) * 0.5f;
+		add_radial_gradient_triangle(paint, a, ab, ca, depth - 1, z, vertices, indices);
+		add_radial_gradient_triangle(paint, ab, b, bc, depth - 1, z, vertices, indices);
+		add_radial_gradient_triangle(paint, ca, bc, c, depth - 1, z, vertices, indices);
+		add_radial_gradient_triangle(paint, ab, bc, ca, depth - 1, z, vertices, indices);
+		return;
+	}
+
+	const glm::vec3 normal(0.0f, 0.0f, 1.0f);
+	const glm::vec2 tex(0.0f, 0.0f);
+	const glm::vec2 points[] = {a, b, c};
+	const GLuint first = static_cast<GLuint>(vertices.size());
+	for (size_t i = 0; i < 3; ++i)
+	{
+		const glm::vec4 color = interpolate_gradient(paint, points[i]);
+		vertices.push_back(Vertex(glm::vec3(points[i].x, -points[i].y, z), normal, color, tex));
+		indices.push_back(first + static_cast<GLuint>(i));
+	}
+}
+
 static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const std::vector<glm::vec2>& points, const size_t z)
 {
 	const float zoffset = 1e-4f;
@@ -2753,13 +2818,31 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 		contour.pop_back();
 	}
 	std::vector<GLuint> indices = triangulate_polygon(contour);
-
-	for (std::vector<glm::vec2>::const_iterator point = contour.begin(); point != contour.end(); ++point)
+	if (shape.fill.type == PAINT_RADIAL_GRADIENT)
 	{
-		const glm::vec4 color = interpolate_gradient(shape.fill, *point);
-		const glm::vec3 pos(point->x, -point->y, static_cast<float>(z) * zoffset);
-		Vertex v(pos, glm::vec3(0.0f, 0.0f, 1.0f), color, glm::vec2(0.0f, 0.0f));
-		vertices.push_back(v);
+		const std::vector<GLuint> contourIndices = indices;
+		indices.clear();
+		for (size_t i = 0; i + 2 < contourIndices.size(); i += 3)
+		{
+			add_radial_gradient_triangle(shape.fill,
+			                             contour[contourIndices[i]],
+			                             contour[contourIndices[i + 1]],
+			                             contour[contourIndices[i + 2]],
+			                             4,
+			                             static_cast<float>(z) * zoffset,
+			                             vertices,
+			                             indices);
+		}
+	}
+	else
+	{
+		for (std::vector<glm::vec2>::const_iterator point = contour.begin(); point != contour.end(); ++point)
+		{
+			const glm::vec4 color = interpolate_gradient(shape.fill, *point);
+			const glm::vec3 pos(point->x, -point->y, static_cast<float>(z) * zoffset);
+			Vertex v(pos, glm::vec3(0.0f, 0.0f, 1.0f), color, glm::vec2(0.0f, 0.0f));
+			vertices.push_back(v);
+		}
 	}
 
 	svg.add(vertices, indices, GL_TRIANGLES);
