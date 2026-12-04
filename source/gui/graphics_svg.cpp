@@ -917,17 +917,64 @@ static bool parseAttr(ElementSVG& attr, const std::string& name, const std::stri
 
 /** add Bezier points to points.
  */
-static void complete_bezier_points(std::vector<glm::vec2>& pts, const glm::vec2& a, const glm::vec2& b, const glm::vec2& c, const glm::vec2& d)
+static float direction_angle_deviation(const glm::vec2& first, const glm::vec2& second)
 {
-	const size_t subdivisions = 4;
-
-	for (size_t s = 1; s <= subdivisions; s++)
+	if ((glm::length(first) < 1e-12f) || (glm::length(second) < 1e-12f))
 	{
-		const float t = static_cast<float>(s) / static_cast<float>(subdivisions);
-		const float it = 1.0f - t;
-		const glm::vec2 pos = it * it * it * a + 3.0f * it * it * t * b + 3.0f * it * t * t * c + t * t * t * d;
-		pts.push_back(pos);
+		return 0.0f;
 	}
+	const float cross = first.x * second.y - first.y * second.x;
+	return fabsf(atan2f(cross, glm::dot(first, second)));
+}
+
+
+static void complete_bezier_points(std::vector<glm::vec2>& pts,
+	                               const glm::vec2& a,
+	                               const glm::vec2& b,
+	                               const glm::vec2& c,
+	                               const glm::vec2& d,
+	                               const float max_angle_deviation,
+	                               const size_t depth)
+	{
+	const glm::vec2 edges[] = {b - a, c - b, d - c};
+	bool subdivide = false;
+	for (size_t i = 0; (i < 3) && !subdivide; ++i)
+	{
+		for (size_t j = i + 1; j < 3; ++j)
+		{
+			if (direction_angle_deviation(edges[i], edges[j]) > max_angle_deviation)
+			{
+				subdivide = true;
+				break;
+			}
+		}
+	}
+
+	if (subdivide && (depth < 16))
+	{
+		const glm::vec2 ab = 0.5f * (a + b);
+		const glm::vec2 bc = 0.5f * (b + c);
+		const glm::vec2 cd = 0.5f * (c + d);
+		const glm::vec2 abc = 0.5f * (ab + bc);
+		const glm::vec2 bcd = 0.5f * (bc + cd);
+		const glm::vec2 midpoint = 0.5f * (abc + bcd);
+		complete_bezier_points(pts, a, ab, abc, midpoint, max_angle_deviation, depth + 1);
+		complete_bezier_points(pts, midpoint, bcd, cd, d, max_angle_deviation, depth + 1);
+	}
+	else
+	{
+		pts.push_back(d);
+	}
+}
+
+static void complete_bezier_points(std::vector<glm::vec2>& pts,
+	                               const glm::vec2& a,
+	                               const glm::vec2& b,
+	                               const glm::vec2& c,
+	                               const glm::vec2& d)
+{
+	const float max_angle_deviation = 10.0f * static_cast<float>(M_PI) / 180.0f;
+	complete_bezier_points(pts, a, b, c, d, max_angle_deviation, 0);
 }
 
 /** get the number of arguments for all commands.
