@@ -2241,198 +2241,170 @@ static float triangle_area(const glm::vec2& a, const glm::vec2& b, const glm::ve
 	return 0.5f * ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
 }
 
-/** determine, if the first point lies inside the triangle given by the other points.
- * @param p test point.
- * @param a corner point of the triangle.
- * @param b corner point of the triangle.
- * @param c corner point of the triangle.
- * @return flag for the test point inside the triangle.
- */
-static bool is_point_in_triangle(const glm::vec2& p,
-                                 const glm::vec2& a,
-                                 const glm::vec2& b,
-                                 const glm::vec2& c)
+struct FillEdge
 {
-	// calculate areas of partial triangles
-	const float areaABC = triangle_area(a, b, c);
+	glm::vec2 first;
+	glm::vec2 second;
 
-	if (fabsf(areaABC) <= 0.0f)
+	float x_at(const float y) const
 	{
-		return false;
+		const float factor = (y - first.y) / (second.y - first.y);
+		return first.x + factor * (second.x - first.x);
 	}
-	const float areaPAB = triangle_area(a, b, p) / areaABC;
-	const float areaPBC = triangle_area(b, c, p) / areaABC;
-	const float areaPCA = triangle_area(c, a, p) / areaABC;
 
-	// check if the sum of partial areas is the full area.
-	// return (areaABC >= areaPAB + areaPBC + areaPCA);
-	return areaPAB > 0.0f && areaPBC > 0.0f && areaPCA > 0.0f;
+	int winding_delta(void) const
+	{
+		return (second.y > first.y) ? 1 : -1;
+	}
+};
+
+struct ScanCrossing
+{
+	float x;
+	const FillEdge* edge;
+};
+
+static void append_scanline_triangle(std::vector<glm::vec2>& triangles,
+	                                  const glm::vec2& a,
+	                                  const glm::vec2& b,
+	                                  const glm::vec2& c)
+{
+	const float area = triangle_area(a, b, c);
+	if (fabsf(area) <= 1e-10f)
+	{
+		return;
+	}
+	triangles.push_back(a);
+	triangles.push_back((area > 0.0f) ? c : b);
+	triangles.push_back((area > 0.0f) ? b : c);
 }
 
-/** reduce angle into an interval of (-π, π].
- * @param a angle
- * @return angle unwrapped into (-π, π].
- */
-static float wrapAngle(float a)
+static void append_filled_trapezoid(std::vector<glm::vec2>& triangles,
+	                                const FillEdge& left,
+	                                const FillEdge& right,
+	                                const float bottom,
+	                                const float top)
 {
-	const float twoPi = 2.0f * static_cast<float>(M_PI);
-
-	while (a <= -static_cast<float>(M_PI))
-	{
-		a += twoPi;
-	}
-	while (a >   static_cast<float>(M_PI))
-	{
-		a -= twoPi;
-	}
-	return a;
+	const glm::vec2 bottomLeft(left.x_at(bottom), bottom);
+	const glm::vec2 bottomRight(right.x_at(bottom), bottom);
+	const glm::vec2 topRight(right.x_at(top), top);
+	const glm::vec2 topLeft(left.x_at(top), top);
+	append_scanline_triangle(triangles, bottomLeft, bottomRight, topRight);
+	append_scanline_triangle(triangles, bottomLeft, topRight, topLeft);
 }
 
-/** Winding number of a closed path, measured relative to its first segment.
- * @param poly closed path.
- * @return signed winding number (…, -2, -1, 0, 1, 2, …). Positive winding number
- * means a counter-clockwise winding.
- */
-static int winding_number(const std::vector<glm::vec2>& poly)
+static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& points, const bool fillAlternate)
 {
-	if (poly.size() < 2)
+	std::vector<glm::vec2> triangles;
+	if (points.size() < 3)
 	{
-		return 0;
+		return triangles;
 	}
 
-	// vektor of first segment
-	glm::vec2 prev;
-	size_t i_start;
-	for (i_start = 0; (glm::length(prev) <= 0.0f) && (i_start < poly.size()); i_start++)
+	std::vector<FillEdge> edges;
+	edges.reserve(points.size());
+	std::vector<float> scanLevels;
+	scanLevels.reserve(points.size());
+	for (size_t i = 0; i < points.size(); ++i)
 	{
-		prev = poly[(i_start + 1) % poly.size()] - poly[i_start];
+		const glm::vec2& first = points[i];
+		const glm::vec2& second = points[(i + 1) % points.size()];
+		scanLevels.push_back(first.y);
+		if (glm::length(second - first) > 1e-7f)
+		{
+			edges.push_back({first, second});
+		}
+	}
+	if (edges.size() < 3)
+	{
+		return triangles;
 	}
 
-	if (glm::length(prev) <= 0.0f)
+	// Split bands at proper edge intersections so edge order is constant within each band.
+	for (size_t i = 0; i < edges.size(); ++i)
 	{
-		return 0; // degenerate line
+		const glm::vec2 p = edges[i].first;
+		const glm::vec2 r = edges[i].second - p;
+		for (size_t j = i + 1; j < edges.size(); ++j)
+		{
+			const glm::vec2 q = edges[j].first;
+			const glm::vec2 s = edges[j].second - q;
+			const float denominator = r.x * s.y - r.y * s.x;
+			if (fabsf(denominator) <= 1e-8f)
+			{
+				continue;
+			}
+			const glm::vec2 difference = q - p;
+			const float firstFactor = (difference.x * s.y - difference.y * s.x) / denominator;
+			const float secondFactor = (difference.x * r.y - difference.y * r.x) / denominator;
+			if ((firstFactor > 1e-6f) && (firstFactor < 1.0f - 1e-6f) &&
+			    (secondFactor > 1e-6f) && (secondFactor < 1.0f - 1e-6f))
+			{
+				scanLevels.push_back(p.y + firstFactor * r.y);
+			}
+		}
 	}
-
-	float totalAngle = 0.0f;
-
-	for (size_t i = i_start; i < poly.size(); ++i)
+	std::sort(scanLevels.begin(), scanLevels.end());
+	scanLevels.erase(std::unique(scanLevels.begin(), scanLevels.end(), [](const float a, const float b)
 	{
-		glm::vec2 cur = poly[(i + 1) % poly.size()] - poly[i]; // current segment
+		return fabsf(a - b) <= 1e-6f;
+	}), scanLevels.end());
 
-		// skip consecutive identical points
-		if (glm::length(cur) <= 0.0f)
+	for (size_t band = 0; band + 1 < scanLevels.size(); ++band)
+	{
+		const float bottom = scanLevels[band];
+		const float top = scanLevels[band + 1];
+		if ((top - bottom) <= 1e-7f)
 		{
 			continue;
 		}
-
-		// signed angle between prev and cur
-		float cross = prev.x * cur.y - prev.y * cur.x;   // 2D cross product
-		float dot   = prev.x * cur.x + prev.y * cur.y;   // scalar product
-		float delta = std::atan2(cross, dot);            // signed angle
-		delta = wrapAngle(delta);
-		totalAngle += delta;
-
-		prev = cur;
-	}
-
-	const float twoPi = 2.0f * static_cast<float>(M_PI);
-	return static_cast<int>(std::round(totalAngle / twoPi));
-}
-
-/** triangulate a polygon.
- * @param points list of points on the contour or interior of the surface.
- * @return list of vertex indices suitable for drawing.
- * Every triplett of indices describe one triangle of points to draw.
- */
-static std::vector<GLuint> triangulate_polygon(const std::vector<glm::vec2>& points)
-{
-	size_t n = points.size();
-
-	if (n == 0)
-	{
-		// empty points, empty indices
-		return {};
-	}
-	else if (n < 3)
-	{
-		// degenerate triangle, draw either as line or point.
-		return {0, 0, static_cast<GLuint>(n - 1)};
-	}
-
-	const int winding = winding_number(points);
-	std::vector<size_t> poly(n);
-	for (size_t i = 0; i < n; i++)
-	{
-		poly[i] = i; // list of all point indices
-	}
-
-	std::vector<GLuint> indices;
-	while (poly.size() > 3)
-	{
-		bool ear_found = false;
-
-		// try to cut index i from the list of all vertices
-		for (size_t i = 0; i < poly.size(); i++)
+		const float middle = (bottom + top) * 0.5f;
+		std::vector<ScanCrossing> crossings;
+		for (const FillEdge& edge : edges)
 		{
-			const size_t prev = (i + poly.size() - 1) % poly.size();
-			const size_t next = (i + 1) % poly.size();
-
-			const size_t ia = poly[prev];
-			const size_t ib = poly[i];
-			const size_t ic = poly[next];
-
-			const glm::vec2& a = points[ia];
-			const glm::vec2& b = points[ib];
-			const glm::vec2& c = points[ic];
-
-			// cut only convex ears.
-			const bool convex = (triangle_area(a, b, c) * static_cast<float>(winding) > 0.0f);
-			bool isEar = true;
-
-			// check if any other point lies inside the current triangle.
-			for (size_t j = 0; j < poly.size(); j++)
+			const float lower = std::min(edge.first.y, edge.second.y);
+			const float upper = std::max(edge.first.y, edge.second.y);
+			if ((middle > lower) && (middle < upper))
 			{
-				if ((j == prev) || (j == i) || (j == next))
-				{
-					continue;
-				}
-				const size_t ij = poly[j];
-
-				if (is_point_in_triangle(points[ij], a, b, c))
-				{
-					isEar = false;   // point lies inside triangle
-					break;
-				}
-			}
-
-			if (convex && isEar)
-			{
-				indices.push_back(static_cast<GLuint>(ia));
-				indices.push_back(static_cast<GLuint>((winding > 0) ? ic : ib));
-				indices.push_back(static_cast<GLuint>((winding > 0) ? ib : ic));
-
-				// remove ear point
-				poly.erase(poly.begin() + static_cast<ptrdiff_t>(i));
-				ear_found = true;
-				break;    // restart loop because number of remaining points changed
+				crossings.push_back({edge.x_at(middle), &edge});
 			}
 		}
-
-		if (!ear_found)
+		std::sort(crossings.begin(), crossings.end(), [](const ScanCrossing& a, const ScanCrossing& b)
 		{
-			std::cerr << "Could not triangulate the polygon!" << std::endl;
-			break;
+			return a.x < b.x;
+		});
+
+		int winding = 0;
+		bool alternate = false;
+		const FillEdge* leftBoundary = nullptr;
+		for (size_t i = 0; i < crossings.size();)
+		{
+			const size_t firstInGroup = i;
+			int windingDelta = 0;
+			while ((i < crossings.size()) && (fabsf(crossings[i].x - crossings[firstInGroup].x) <= 1e-5f))
+			{
+				windingDelta += crossings[i].edge->winding_delta();
+				++i;
+			}
+			const bool wasInside = fillAlternate ? alternate : (winding != 0);
+			winding += windingDelta;
+			if (fillAlternate && (((i - firstInGroup) & 1U) != 0U))
+			{
+				alternate = !alternate;
+			}
+			const bool isInside = fillAlternate ? alternate : (winding != 0);
+			if (!wasInside && isInside)
+			{
+				leftBoundary = crossings[firstInGroup].edge;
+			}
+			else if (wasInside && !isInside && (leftBoundary != nullptr))
+			{
+				append_filled_trapezoid(triangles, *leftBoundary, *crossings[i - 1].edge, bottom, top);
+				leftBoundary = nullptr;
+			}
 		}
 	}
-
-	// add last remaining triangle
-	if (poly.size() == 3)
-	{
-		indices.push_back(static_cast<GLuint>(poly[0]));
-		indices.push_back(static_cast<GLuint>((winding > 0) ? poly[2] : poly[1]));
-		indices.push_back(static_cast<GLuint>((winding > 0) ? poly[1] : poly[2]));
-	}
-	return indices;
+	return triangles;
 }
 
 /** build a half-circle cap at the joint of lines.
@@ -2817,17 +2789,16 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 	{
 		contour.pop_back();
 	}
-	std::vector<GLuint> indices = triangulate_polygon(contour);
+	const std::vector<glm::vec2> triangles = triangulate_polygon(contour, shape.fillAlternate);
+	std::vector<GLuint> indices;
 	if (shape.fill.type == PAINT_RADIAL_GRADIENT)
 	{
-		const std::vector<GLuint> contourIndices = indices;
-		indices.clear();
-		for (size_t i = 0; i + 2 < contourIndices.size(); i += 3)
+		for (size_t i = 0; i + 2 < triangles.size(); i += 3)
 		{
 			add_radial_gradient_triangle(shape.fill,
-			                             contour[contourIndices[i]],
-			                             contour[contourIndices[i + 1]],
-			                             contour[contourIndices[i + 2]],
+			                             triangles[i],
+			                             triangles[i + 1],
+			                             triangles[i + 2],
 			                             4,
 			                             static_cast<float>(z) * zoffset,
 			                             vertices,
@@ -2836,11 +2807,12 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 	}
 	else
 	{
-		for (std::vector<glm::vec2>::const_iterator point = contour.begin(); point != contour.end(); ++point)
+		for (std::vector<glm::vec2>::const_iterator point = triangles.begin(); point != triangles.end(); ++point)
 		{
 			const glm::vec4 color = interpolate_gradient(shape.fill, *point);
 			const glm::vec3 pos(point->x, -point->y, static_cast<float>(z) * zoffset);
 			Vertex v(pos, glm::vec3(0.0f, 0.0f, 1.0f), color, glm::vec2(0.0f, 0.0f));
+			indices.push_back(static_cast<GLuint>(vertices.size()));
 			vertices.push_back(v);
 		}
 	}

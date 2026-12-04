@@ -68,11 +68,18 @@ SVG_STYLE_TEST_OBJECTS := \
 	$(BUILD_DIR)/node_css.o \
 	$(BUILD_DIR)/node_xml.o \
 	$(BUILD_DIR)/string_tools.o
+SVG_MESH_RENDER_OBJECTS := \
+	$(BUILD_DIR)/svg_mesh_render.o \
+	$(filter-out $(BUILD_DIR)/main.o,$(OBJECTS)) \
+	$(RESOURCE_OBJECTS)
 
 all: $(TARGET)
 
 $(BUILD_DIR)/svg_style_test: $(SVG_STYLE_TEST_OBJECTS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs libxml-2.0)
+
+$(BUILD_DIR)/svg_mesh_render: $(SVG_MESH_RENDER_OBJECTS)
+	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS) $(shell pkg-config --libs egl)
 
 $(TARGET): $(OBJECTS) $(RESOURCE_OBJECTS)
 	@echo "[$(LD)] $@"
@@ -115,5 +122,10 @@ run: compile
 kill:
 	killall -9 vrserver vrcompositor vrdashboard $(TARGET)
 
-check: $(BUILD_DIR)/svg_style_test
+.PHONY: svg-mesh-render
+
+svg-mesh-render: $(BUILD_DIR)/svg_mesh_render
+
+check: $(BUILD_DIR)/svg_style_test $(BUILD_DIR)/svg_mesh_render
 	./$(BUILD_DIR)/svg_style_test
+	ASAN_OPTIONS=detect_leaks=0 python3 source/test/test_svg_render_regression.py

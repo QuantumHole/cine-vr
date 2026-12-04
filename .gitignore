@@ -52,3 +52,6 @@ images/*.png
 # doxygen generated documentation
 html/*
 latex/*
+
+# cache files
+__pycache__
