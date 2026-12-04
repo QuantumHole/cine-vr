@@ -11,21 +11,43 @@
 #include <vector>
 #include <stdint.h>
 
+/** Provides singleton access to resources embedded in the application. */
 class ResourceManager
 {
 	private:
-		static ResourceManager* m_instance;
-		std::map<std::string, std::vector<uint8_t> > m_resources;
+		static ResourceManager* m_instance; ///< Singleton instance, or null before initialization.
+		std::map<std::string, std::vector<uint8_t> > m_resources; ///< Embedded resource data indexed by name.
 
+		/** Initializes an empty resource manager. */
 		ResourceManager(void);
+		/** Adds a resource from a linker-provided byte range.
+		 * @param name Resource name
+		 * @param start Pointer to the first resource byte
+		 * @param end Pointer one past the final resource byte
+		 */
 		void add(const std::string& name, const char* start, const char* end);
 
 	public:
-		ResourceManager(const ResourceManager&) = delete;
-		ResourceManager& operator=(const ResourceManager&) = delete;
+		/** Copy construction is disabled for this singleton.
+		 * @param other Resource manager that would otherwise be copied
+		 */
+		ResourceManager(const ResourceManager& other) = delete;
+		/** Copy assignment is disabled for this singleton.
+		 * @param other Resource manager whose state would otherwise be assigned
+		 * @return Reference to this manager (assignment is unavailable)
+		 */
+		ResourceManager& operator=(const ResourceManager& other) = delete;
+		/** Releases the singleton's embedded resource storage. */
 		~ResourceManager(void);
 
+		/** Returns the singleton resource manager, initializing it on first access.
+		 * @return Constant reference to the resource manager
+		 */
 		static const ResourceManager& instance(void);
+		/** Returns the bytes for a named embedded resource.
+		 * @param name Resource name
+		 * @return Constant reference to the resource byte vector
+		 */
 		const std::vector<uint8_t>& get(const std::string& name) const;
 };
 

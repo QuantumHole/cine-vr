@@ -23,31 +23,41 @@ class GLContext;
 class RenderManager
 {
 	private:
+		/** Internal description of one drawable object or group. */
 		typedef struct
 		{
-			bool is_group;
-			bool active;
-			bool deleted;
-			bool draw_all;
-			size_t shapeset;
-			std::vector<size_t> textures;
-			std::vector<size_t> children;
-			size_t shader;
+			bool is_group; ///< Whether this renderable references child renderables.
+			bool active; ///< Whether this renderable is enabled for drawing.
+			bool deleted; ///< Whether this handle has been invalidated.
+			bool draw_all; ///< Whether all shapes in the shape set should be drawn.
+			size_t shapeset; ///< Shape-set identifier used by this renderable.
+			std::vector<size_t> textures; ///< Texture identifiers bound while drawing.
+			std::vector<size_t> children; ///< Child renderable identifiers for a group.
+			size_t shader; ///< Shader-program identifier used to draw this renderable.
 		}
 		renderable_t;
 
-		std::vector<std::unique_ptr<ShapeSet> > m_shapes;
-		std::map<size_t, std::unique_ptr<Texture> > m_textures;
-		std::map<size_t, std::unique_ptr<ShaderSet> > m_shaders;
-		std::vector<renderable_t> m_renderables;
-		size_t m_next_texture_id;
+		std::vector<std::unique_ptr<ShapeSet> > m_shapes; ///< Shape sets owned by the manager.
+		std::map<size_t, std::unique_ptr<Texture> > m_textures; ///< Textures indexed by manager identifiers.
+		std::map<size_t, std::unique_ptr<ShaderSet> > m_shaders; ///< Shader sets indexed by manager identifiers.
+		std::vector<renderable_t> m_renderables; ///< Renderable handles and their draw configuration.
+		size_t m_next_texture_id; ///< Next manager texture identifier to allocate.
 
-		/** instance pointer */
+		/** Singleton instance, or null before initialization. */
 		static RenderManager* m_instance;
 
-		/** contructor. */
+		/** Constructs the singleton render manager. */
 		explicit RenderManager(void);
+		/** Draws a renderable with a transform and opacity.
+		 * @param id Renderable identifier
+		 * @param transform Transform applied to the renderable
+		 * @param opacity Opacity multiplier
+		 */
 		void draw_renderable(const size_t id, const glm::mat4& transform, const float opacity) const;
+		/** Checks whether a renderable is referenced by any group.
+		 * @param id Renderable identifier to check
+		 * @return True if a group references the renderable
+		 */
 		bool is_referenced_by_group(const size_t id) const;
 
 	public:
@@ -56,6 +66,9 @@ class RenderManager
 		 */
 		static RenderManager& instance(void);
 		/** release the singleton and its GPU resources using the owning context. */
+		/** Releases the singleton and its GPU resources using the owning context.
+		 * @param context OpenGL context that must be current while resources are released
+		 */
 		static void destroy(const GLContext& context);
 
 		/** create a new shape set.
@@ -134,15 +147,15 @@ class RenderManager
 		 */
 		size_t add_shader_compute(const std::string& file_compute);
 
-		/** get shader with ID.
-		 * @param id shader program ID.
-		 * @return reference to the shader.
+		/** Gets a constant shader set by its identifier.
+		 * @param id Shader program identifier
+		 * @return Constant reference to the shader set
 		 */
 		const ShaderSet& shader(const size_t id) const;
 
-		/** get constant shader with ID.
-		 * @param id shader program ID.
-		 * @return reference to the constant shader.
+		/** Gets a mutable shader set by its identifier.
+		 * @param id Shader program identifier
+		 * @return Mutable reference to the shader set
 		 */
 		ShaderSet& shader(const size_t id);
 
@@ -157,13 +170,28 @@ class RenderManager
 		                       const std::vector<size_t>& textures,
 		                       const size_t shader_id);
 
-		/** create a renderable from one shape set. */
+		/** Creates a renderable that draws a manager-owned shape set.
+		 * @param shape_set_id Shape-set identifier to draw
+		 * @param textures Texture identifiers bound while drawing
+		 * @param shader_id Shader-program identifier
+		 * @param draw_all Whether to draw all shapes in the set
+		 * @return Identifier of the created renderable
+		 */
 		size_t create_shape_set_renderable(const size_t shape_set_id,
 		                                   const std::vector<size_t>& textures,
 		                                   const size_t shader_id,
 		                                   const bool draw_all = true);
 
-		/** create a renderable containing one shape. */
+		/** Creates a renderable containing a single shape.
+		 * @param vertices Shape vertices
+		 * @param indices Shape element indices
+		 * @param textures Texture identifiers bound while drawing
+		 * @param shader_id Shader-program identifier
+		 * @param instances Number of shape instances
+		 * @param type OpenGL primitive type
+		 * @param draw_all Whether to draw all shapes in its set
+		 * @return Identifier of the created renderable
+		 */
 		size_t create_shape_renderable(const std::vector<Vertex>& vertices,
 		                               const std::vector<GLuint>& indices,
 		                               const std::vector<size_t>& textures,
@@ -172,7 +200,11 @@ class RenderManager
 		                               const GLenum type = GL_TRIANGLES,
 		                               const bool draw_all = true);
 
-		/** Create a renderable group. Children remain independently addressable. */
+		/** Creates a renderable group; child renderables remain independently addressable.
+		 * @param children Renderable identifiers to include in the group
+		 * @param draw_all Whether all children should be drawn
+		 * @return Identifier of the created group
+		 */
 		size_t create_group(const std::vector<size_t>& children, const bool draw_all = true);
 
 		/** set activation state of compound.
@@ -181,12 +213,19 @@ class RenderManager
 		 */
 		void enable(const size_t compound_id,
 		            const bool active);
+		/** Replaces the texture bindings for a renderable.
+		 * @param id Renderable identifier
+		 * @param textures Texture identifiers to bind while drawing
+		 */
 		void set_textures(const size_t id, const std::vector<size_t>& textures);
 
 		/** invalidate a renderable handle; manager-owned resources remain available.
 		 * @param id renderable ID.
 		 */
 		void delete_compound(const size_t id);
+		/** Invalidates a renderable handle while retaining manager-owned resources.
+		 * @param id Renderable identifier to invalidate
+		 */
 		void delete_renderable(const size_t id);
 
 		/** set the transformation matrix for an instance of an object.
@@ -199,14 +238,26 @@ class RenderManager
 		                   const size_t index,
 		                   const glm::mat4& matrix,
 		                   const size_t instance = 0);
+		/** Sets the transform applied to every shape in a shape set.
+		 * @param set Shape-set identifier
+		 * @param matrix Transform matrix to apply
+		 */
 		void set_shape_set_transform(const size_t set, const glm::mat4& matrix);
 
-		/** release manager-owned OpenGL resources while the context is current. */
+		/** Releases all manager-owned OpenGL resources while the context is current. */
 		void clear(void);
 
-		/** draw all objects. */
+		/** Draws all active renderables. */
 		void draw(void) const;
+		/** Draws one renderable with its configured transform.
+		 * @param id Renderable identifier
+		 */
 		void draw(const size_t id) const;
+		/** Draws one renderable using an additional transform and opacity.
+		 * @param id Renderable identifier
+		 * @param transform Additional transform matrix
+		 * @param opacity Opacity multiplier
+		 */
 		void draw(const size_t id, const glm::mat4& transform, const float opacity = 1.0f) const;
 };
 

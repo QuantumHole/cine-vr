@@ -12,16 +12,11 @@
 #include <algorithm>
 #include <fstream>
 
-/** default constructor. */
 FileSystem::FileSystem(void) :
 	directory_separator("/")
 {
 }
 
-/** extracts the file extension from a file name.
- * @param name file name.
- * @return file extension.
- */
 std::string FileSystem::extension(const std::string& name) const
 {
 	const size_t index = name.rfind(".");
@@ -41,46 +36,26 @@ std::string FileSystem::extension(const std::string& name) const
 	return ext;
 }
 
-/** checks if the file extesion represents an image.
- * @param ext file extension.
- * @return true if the extension represents an image.
- */
 bool FileSystem::is_image(const std::string& ext) const
 {
 	return image_extensions.find(ext) != image_extensions.end();
 }
 
-/** checks if the file extesion represents a video.
- * @param ext file extension.
- * @return true if the extension represents a video.
- */
 bool FileSystem::is_video(const std::string& ext) const
 {
 	return video_extensions.find(ext) != video_extensions.end();
 }
 
-/** checks if the file extesion represents a vector graphics.
- * @param ext file extension.
- * @return true if the extension represents a vector graphics.
- */
 bool FileSystem::is_vector(const std::string& ext) const
 {
 	return vector_extensions.find(ext) != vector_extensions.end();
 }
 
-/** checks if the file extension is supported.
- * @param ext file extension.
- * @return true if the extension is supported.
- */
 bool FileSystem::is_supported(const std::string& ext) const
 {
 	return is_image(ext) || is_video(ext) || is_vector(ext);
 }
 
-/** split path into directory/file components.
- * @param path input path.
- * @return vector of path elements split at directory separator.
- */
 std::vector<std::string> FileSystem::split_path(const std::string& path) const
 {
 	std::vector<std::string> parts;
@@ -101,11 +76,6 @@ std::vector<std::string> FileSystem::split_path(const std::string& path) const
 	return parts;
 }
 
-/** join path elements with directory separator into a string.
- * @param start start iterator for elements of a vector.
- * @param end end iterator for elements of a vector.
- * @return vector elements joint with directory separators.
- */
 std::string FileSystem::join_path(const std::vector<std::string>::const_iterator start, const std::vector<std::string>::const_iterator end) const
 {
 	std::string path;

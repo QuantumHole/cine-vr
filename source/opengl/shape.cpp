@@ -21,24 +21,24 @@ Shape::Shape(void) :
 {
 }
 
-Shape::Shape(const Shape& s) :
-	m_vao(s.m_vao),
-	m_vbo(s.m_vbo),
-	m_ebo(s.m_ebo),
-	m_vbo_instances(s.m_vbo_instances),
-	m_instances(s.m_instances),
-	m_shape_type(s.m_shape_type)
+Shape::Shape(const Shape& other) :
+	m_vao(other.m_vao),
+	m_vbo(other.m_vbo),
+	m_ebo(other.m_ebo),
+	m_vbo_instances(other.m_vbo_instances),
+	m_instances(other.m_instances),
+	m_shape_type(other.m_shape_type)
 {
 }
 
-Shape& Shape::operator=(const Shape& s)
+Shape& Shape::operator=(const Shape& other)
 {
-	m_vao = s.m_vao;
-	m_vbo = s.m_vbo;
-	m_ebo = s.m_ebo;
-	m_vbo_instances = s.m_vbo_instances;
-	m_instances = s.m_instances;
-	m_shape_type = s.m_shape_type;
+	m_vao = other.m_vao;
+	m_vbo = other.m_vbo;
+	m_ebo = other.m_ebo;
+	m_vbo_instances = other.m_vbo_instances;
+	m_instances = other.m_instances;
+	m_shape_type = other.m_shape_type;
 	return *this;
 }
 

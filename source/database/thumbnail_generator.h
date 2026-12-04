@@ -15,78 +15,96 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
-/** represents a thumbnail image */
+/** Video frame converted to the pixel format used by the thumbnail pipeline. */
 struct Thumbnail
 {
-	int width = 0;                       ///< width of the image in pixels
-	int height = 0;                      ///< height of the image in pixels
-	int stride = 0;                      ///< stride of the image in bytes
-	int64_t timestampMs = 0;             ///< time position of actual frame in ms
-	std::vector<uint8_t> pixels = {};    ///< ARGB image data
+	int width = 0;                       ///< Image width in pixels.
+	int height = 0;                      ///< Image height in pixels.
+	int stride = 0;                      ///< Number of bytes in one image row.
+	int64_t timestampMs = 0;             ///< Timestamp of the source frame in milliseconds from the video start.
+	std::vector<uint8_t> pixels = {};    ///< Interleaved RGB24 pixel data, with stride bytes per row.
 };
 
-/** generates thumbnail images from video files */
+/** Decodes a video file and generates sampled, scaled RGB thumbnails from its frames. */
 class ThumbnailGenerator
 {
 	public:
-		/** constructor.
-		 * @param file_path path to the video file
+		/** Opens a video file and initializes its best video stream and decoder.
+		 * @param file_path Path to the video file
 		 */
 		explicit ThumbnailGenerator(const std::string& file_path);
 
-		/** returns the duration of the video in seconds.
-		 * @return video duration in seconds
+		/** Returns the duration of the selected video stream.
+		 * @return Video duration in seconds
 		 */
 		double duration(void) const;
 
-		/** generates thumbnails for a video file.
-		 * @return vector of generated thumbnails
+		/** Decodes the video and generates thumbnails at the selected time intervals.
+		 * @return Generated thumbnails ordered by timestamp
 		 */
 		std::vector<Thumbnail> generate(void);
 
 	private:
-		const size_t m_thumbnail_height;     ///< height of the generated thumbnails in pixels
-		const std::string m_file_path;       ///< path to the current video file
-		int64_t m_duration;                  ///< duration of the video in microseconds
-		int64_t m_stepsize;                  ///< step size for thumbnail generation in microseconds
-		std::vector<Thumbnail> m_thumbnails; ///< vector to store generated thumbnails
-		int64_t m_start_pts;                 ///< start presentation timestamp of the video stream in microseconds
-		AVFormatContext* m_file_format;      ///< format context for the video file
-		AVFormatContext* m_stream_format;    ///< format context for the video stream
-		int64_t m_next_thumbnail_pts;        ///< next presentation timestamp for thumbnail generation in microseconds
-		AVPacket* m_packet;                  ///< packet for reading video frames
-		int m_video_stream_index;            ///< index of the video stream in the format context
-		AVStream* m_stream;                  ///< video stream
-		AVCodecContext* m_codec;             ///< video codec
-		AVFrame* m_frame;                    ///< buffer for one video frame
+		/** Fixed height used for every generated thumbnail, in pixels. */
+		const size_t m_thumbnail_height;
+		/** Path of the video file being decoded. */
+		const std::string m_file_path;
+		/** Video duration in FFmpeg time-base units (microseconds). */
+		int64_t m_duration;
+		/** Interval between generated thumbnails, in microseconds. */
+		int64_t m_stepsize;
+		/** Thumbnails accumulated during decoding. */
+		std::vector<Thumbnail> m_thumbnails;
+		/** Presentation timestamp of the beginning of the selected stream. */
+		int64_t m_start_pts;
+		/** FFmpeg demuxer context opened for the video file. */
+		AVFormatContext* m_file_format;
+		/** Alias of the demuxer context used for video-stream operations. */
+		AVFormatContext* m_stream_format;
+		/** Presentation timestamp at which the next thumbnail should be sampled, in microseconds from stream start. */
+		int64_t m_next_thumbnail_pts;
+		/** FFmpeg packet buffer used to read encoded stream data. */
+		AVPacket* m_packet;
+		/** Index of the selected video stream in the demuxer context. */
+		int m_video_stream_index;
+		/** Selected video stream metadata. */
+		AVStream* m_stream;
+		/** FFmpeg decoder context for the selected video stream. */
+		AVCodecContext* m_codec;
+		/** FFmpeg frame buffer for decoded video frames. */
+		AVFrame* m_frame;
 
-		/** copy constructor. */
-		ThumbnailGenerator(const ThumbnailGenerator&) = delete;
+		/** Copy construction is disabled because this object owns FFmpeg resources.
+		 * @param other Generator whose resources would otherwise be copied
+		 */
+		ThumbnailGenerator(const ThumbnailGenerator& other) = delete;
 
-		/** assignment operator. */
-		ThumbnailGenerator& operator=(const ThumbnailGenerator&) = delete;
+		/** Copy assignment is disabled because this object owns FFmpeg resources.
+		 * @param other Generator whose state would otherwise be assigned
+		 * @return Reference to this generator (assignment is unavailable)
+		 */
+		ThumbnailGenerator& operator=(const ThumbnailGenerator& other) = delete;
 
-		/** determine thumbnail step size in seconds.
-		 * Thumbnail interval is determined by the width of the video thumbnail.
-		 * A video of 1 second duration should be m_thumbnail_height pixels wide.
-		 * A video of 4 hours is 1000 pixels wide. Everything in between is interpolated logarithmically.
-		 * All times are in microseconds.
-		 * @param duration total video duration.
-		 * @return thumbnail interval.
+		/** Determines the interval between thumbnails using a logarithmic duration-to-width mapping.
+		 * The target timeline width ranges from the thumbnail height for a one-second video to
+		 * 1000 samples for a four-hour video. All time values use microseconds.
+		 * @param duration Total video duration in microseconds
+		 * @return Interval between thumbnails in microseconds, or 0 for videos shorter than one second
 		 */
 		int64_t time_step(const int64_t duration) const;
 
-		/** processes a video frame and generates a thumbnail. */
+		/** Checks the decoded frame timestamp and generates a thumbnail when its interval is due. */
 		void process_frame(void);
 
-		/** scales one retained frame into a thumbnail.
-		 * @param frame decoded frame.
-		 * @param timestamp_ms frame time in milliseconds.
+		/** Scales a decoded frame to the thumbnail height and converts it to RGB24.
+		 * @param frame Decoded frame to scale
+		 * @param timestamp_ms Frame timestamp relative to the video start, in milliseconds
+		 * @return Scaled thumbnail containing RGB24 pixels and the supplied timestamp
 		 */
 		Thumbnail scale_frame(const AVFrame* frame, int64_t timestamp_ms) const;
 
-		/** receives decoded video frames and generates thumbnails.
-		 * @return 0 if all frames have been processed, AVERROR(EAGAIN) if more packets are needed, or an error code
+		/** Receives available decoded frames and passes each frame to the thumbnail sampler.
+		 * @return FFmpeg status code: AVERROR(EAGAIN) when more packets are needed or AVERROR_EOF at end of stream
 		 */
 		int receiveFrames(void);
 };

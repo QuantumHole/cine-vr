@@ -15,12 +15,12 @@
 class EBO
 {
 	private:
-		GLuint m_id;
-		GLuint m_num_indices;
-		GLenum m_index_format;
+		GLuint m_id; ///< OpenGL identifier of the element buffer object.
+		GLuint m_num_indices; ///< Number of indices stored in the buffer.
+		GLenum m_index_format; ///< OpenGL format of each stored index.
 
 	public:
-		/** default constructor. */
+		/** Constructs an empty element buffer object. */
 		EBO(void);
 
 		/** ID of this buffer object.

@@ -90,9 +90,6 @@ void Framebuffer::bind(const GLenum mode) const
 	glBindFramebuffer(mode, m_framebuffer_id);
 }
 
-/** binds the default framebuffer.
- * @param mode framebuffer mode GL_READ_FRAMEBUFFER or GL_DRAW_FRAMEBUFFER.
- */
 void Framebuffer::unbind(const GLenum mode) const
 {
 	glBindFramebuffer(mode, 0);

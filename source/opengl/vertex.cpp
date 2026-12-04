@@ -23,20 +23,20 @@ Vertex::Vertex(const glm::vec3& position,
 {
 }
 
-Vertex::Vertex(const Vertex& v) :
-	m_position(v.m_position),
-	m_normal(v.m_normal),
-	m_color(v.m_color),
-	m_tex_uv(v.m_tex_uv)
+Vertex::Vertex(const Vertex& other) :
+	m_position(other.m_position),
+	m_normal(other.m_normal),
+	m_color(other.m_color),
+	m_tex_uv(other.m_tex_uv)
 {
 }
 
-Vertex& Vertex::operator=(const Vertex& v)
+Vertex& Vertex::operator=(const Vertex& other)
 {
-	m_position = v.m_position;
-	m_normal = v.m_normal;
-	m_color = v.m_color;
-	m_tex_uv = v.m_tex_uv;
+	m_position = other.m_position;
+	m_normal = other.m_normal;
+	m_color = other.m_color;
+	m_tex_uv = other.m_tex_uv;
 	return *this;
 }
 
