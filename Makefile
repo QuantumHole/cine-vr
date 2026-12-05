@@ -70,7 +70,14 @@ SVG_STYLE_TEST_OBJECTS := \
 	$(BUILD_DIR)/string_tools.o
 SVG_MESH_RENDER_OBJECTS := \
 	$(BUILD_DIR)/svg_mesh_render.o \
-	$(filter-out $(BUILD_DIR)/main.o,$(OBJECTS)) \
+	$(BUILD_DIR)/graphics_svg.o \
+	$(BUILD_DIR)/svg_style.o \
+	$(BUILD_DIR)/node_css.o \
+	$(BUILD_DIR)/node_xml.o \
+	$(BUILD_DIR)/string_tools.o \
+	$(BUILD_DIR)/file_system.o \
+	$(BUILD_DIR)/resource_manager.o \
+	$(BUILD_DIR)/vertex.o \
 	$(RESOURCE_OBJECTS)
 
 all: $(TARGET)
@@ -79,7 +86,7 @@ $(BUILD_DIR)/svg_style_test: $(SVG_STYLE_TEST_OBJECTS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs libxml-2.0)
 
 $(BUILD_DIR)/svg_mesh_render: $(SVG_MESH_RENDER_OBJECTS)
-	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS) $(shell pkg-config --libs egl)
+	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs glfw3 gl libpng libxml-2.0)
 
 $(TARGET): $(OBJECTS) $(RESOURCE_OBJECTS)
 	@echo "[$(LD)] $@"
@@ -128,4 +135,4 @@ svg-mesh-render: $(BUILD_DIR)/svg_mesh_render
 
 check: $(BUILD_DIR)/svg_style_test $(BUILD_DIR)/svg_mesh_render
 	./$(BUILD_DIR)/svg_style_test
-	ASAN_OPTIONS=detect_leaks=0 python3 source/test/test_svg_render_regression.py
+	ASAN_OPTIONS=detect_leaks=0 ./$(BUILD_DIR)/svg_mesh_render
