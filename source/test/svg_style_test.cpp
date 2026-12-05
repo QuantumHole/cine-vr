@@ -25,6 +25,7 @@ int main(void)
 	try
 	{
 		const SVGDocument emptyDocument;
+
 		if (!emptyDocument.shapes.empty() || !emptyDocument.gradients.empty() || (emptyDocument.alignType != ALIGN_NONE))
 		{
 			throw std::runtime_error("SVG document defaults are invalid");

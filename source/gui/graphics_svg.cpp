@@ -927,17 +927,17 @@ static float direction_angle_deviation(const glm::vec2& first, const glm::vec2& 
 	return fabsf(atan2f(cross, glm::dot(first, second)));
 }
 
-
 static void complete_bezier_points(std::vector<glm::vec2>& pts,
-	                               const glm::vec2& a,
-	                               const glm::vec2& b,
-	                               const glm::vec2& c,
-	                               const glm::vec2& d,
-	                               const float max_angle_deviation,
-	                               const size_t depth)
-	{
+                                   const glm::vec2& a,
+                                   const glm::vec2& b,
+                                   const glm::vec2& c,
+                                   const glm::vec2& d,
+                                   const float max_angle_deviation,
+                                   const size_t depth)
+{
 	const glm::vec2 edges[] = {b - a, c - b, d - c};
 	bool subdivide = false;
+
 	for (size_t i = 0; (i < 3) && !subdivide; ++i)
 	{
 		for (size_t j = i + 1; j < 3; ++j)
@@ -968,12 +968,13 @@ static void complete_bezier_points(std::vector<glm::vec2>& pts,
 }
 
 static void complete_bezier_points(std::vector<glm::vec2>& pts,
-	                               const glm::vec2& a,
-	                               const glm::vec2& b,
-	                               const glm::vec2& c,
-	                               const glm::vec2& d)
+                                   const glm::vec2& a,
+                                   const glm::vec2& b,
+                                   const glm::vec2& c,
+                                   const glm::vec2& d)
 {
 	const float max_angle_deviation = 10.0f * static_cast<float>(M_PI) / 180.0f;
+
 	complete_bezier_points(pts, a, b, c, d, max_angle_deviation, 0);
 }
 
@@ -1860,6 +1861,7 @@ static Paint assignGradient(const std::map<std::string, GradientSVG>& gradients,
 	Paint paint;
 
 	std::map<std::string, GradientSVG>::const_iterator iter = gradients.find(id);
+
 	if (iter != gradients.end())
 	{
 		const GradientSVG& grad = iter->second;
@@ -1907,6 +1909,7 @@ static Paint assignGradient(const std::map<std::string, GradientSVG>& gradients,
 			f.x = convertToPixels(fontSize, grad.radial.fx, origin.x, size.x, true);
 			f.y = convertToPixels(fontSize, grad.radial.fy, origin.y, size.y, true);
 			glm::vec2 radii;
+
 			if (grad.globalUnits)
 			{
 				const float sl = sqrtf(viewSize.x * viewSize.x + viewSize.y * viewSize.y) / sqrtf(2.0f);
@@ -1918,6 +1921,7 @@ static Paint assignGradient(const std::map<std::string, GradientSVG>& gradients,
 				const float r = convertToPixels(fontSize, grad.radial.r, 0.0f, 1.0f, true);
 				radii = size * r;
 			}
+
 			if ((radii.x <= 1e-6f) || (radii.y <= 1e-6f))
 			{
 				valid = false;
@@ -2006,6 +2010,7 @@ static bool is_unsupported_svg_element(const std::string& tag)
 		"clipPath", "filter", "foreignObject", "image", "marker", "mask", "pattern",
 		"symbol", "switch", "text", "tspan", "use"
 	};
+
 	return std::find(unsupported.begin(), unsupported.end(), tag) != unsupported.end();
 }
 
@@ -2025,15 +2030,16 @@ class SVGParserContext
 };
 
 static void parse_node(const NodeXML& node,
-					   SVGParserContext& context,
+                       SVGParserContext& context,
                        const ElementSVG& style,
-					   const std::vector<const NodeXML*>& ancestors,
-					   const bool insideDefs)
+                       const std::vector<const NodeXML*>& ancestors,
+                       const bool insideDefs)
 {
 	if (is_unsupported_svg_element(node.tag()))
 	{
 		std::cerr << "SVG element <" << node.tag() << "> is not supported";
 		const std::map<std::string, std::string>::const_iterator id = node.attributes().find("id");
+
 		if (id != node.attributes().end())
 		{
 			std::cerr << " (id: " << id->second << ")";
@@ -2172,6 +2178,7 @@ static SVGDocument parse_svg_document(const NodeXML& xml)
 {
 	SVGParserContext context;
 	ElementSVG defaultStyle;
+
 	collectCSSStyles(xml, context.styleResolver);
 	parse_node(xml, context, defaultStyle, std::vector<const NodeXML*>(), false);
 	return context.document;
@@ -2312,11 +2319,12 @@ struct ScanCrossing
 };
 
 static void append_scanline_triangle(std::vector<glm::vec2>& triangles,
-	                                  const glm::vec2& a,
-	                                  const glm::vec2& b,
-	                                  const glm::vec2& c)
+                                     const glm::vec2& a,
+                                     const glm::vec2& b,
+                                     const glm::vec2& c)
 {
 	const float area = triangle_area(a, b, c);
+
 	if (fabsf(area) <= 1e-10f)
 	{
 		return;
@@ -2327,15 +2335,16 @@ static void append_scanline_triangle(std::vector<glm::vec2>& triangles,
 }
 
 static void append_filled_trapezoid(std::vector<glm::vec2>& triangles,
-	                                const FillEdge& left,
-	                                const FillEdge& right,
-	                                const float bottom,
-	                                const float top)
+                                    const FillEdge& left,
+                                    const FillEdge& right,
+                                    const float bottom,
+                                    const float top)
 {
 	const glm::vec2 bottomLeft(left.x_at(bottom), bottom);
 	const glm::vec2 bottomRight(right.x_at(bottom), bottom);
 	const glm::vec2 topRight(right.x_at(top), top);
 	const glm::vec2 topLeft(left.x_at(top), top);
+
 	append_scanline_triangle(triangles, bottomLeft, bottomRight, topRight);
 	append_scanline_triangle(triangles, bottomLeft, topRight, topLeft);
 }
@@ -2343,6 +2352,7 @@ static void append_filled_trapezoid(std::vector<glm::vec2>& triangles,
 static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& points, const bool fillAlternate)
 {
 	std::vector<glm::vec2> triangles;
+
 	if (points.size() < 3)
 	{
 		return triangles;
@@ -2357,11 +2367,13 @@ static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& 
 		const glm::vec2& first = points[i];
 		const glm::vec2& second = points[(i + 1) % points.size()];
 		scanLevels.push_back(first.y);
+
 		if (glm::length(second - first) > 1e-7f)
 		{
 			edges.push_back({first, second});
 		}
 	}
+
 	if (edges.size() < 3)
 	{
 		return triangles;
@@ -2377,6 +2389,7 @@ static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& 
 			const glm::vec2 q = edges[j].first;
 			const glm::vec2 s = edges[j].second - q;
 			const float denominator = r.x * s.y - r.y * s.x;
+
 			if (fabsf(denominator) <= 1e-8f)
 			{
 				continue;
@@ -2384,6 +2397,7 @@ static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& 
 			const glm::vec2 difference = q - p;
 			const float firstFactor = (difference.x * s.y - difference.y * s.x) / denominator;
 			const float secondFactor = (difference.x * r.y - difference.y * r.x) / denominator;
+
 			if ((firstFactor > 1e-6f) && (firstFactor < 1.0f - 1e-6f) &&
 			    (secondFactor > 1e-6f) && (secondFactor < 1.0f - 1e-6f))
 			{
@@ -2401,6 +2415,7 @@ static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& 
 	{
 		const float bottom = scanLevels[band];
 		const float top = scanLevels[band + 1];
+
 		if ((top - bottom) <= 1e-7f)
 		{
 			continue;
@@ -2411,6 +2426,7 @@ static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& 
 		{
 			const float lower = std::min(edge.first.y, edge.second.y);
 			const float upper = std::max(edge.first.y, edge.second.y);
+
 			if ((middle > lower) && (middle < upper))
 			{
 				crossings.push_back({edge.x_at(middle), &edge});
@@ -2435,11 +2451,13 @@ static std::vector<glm::vec2> triangulate_polygon(const std::vector<glm::vec2>& 
 			}
 			const bool wasInside = fillAlternate ? alternate : (winding != 0);
 			winding += windingDelta;
+
 			if (fillAlternate && (((i - firstInGroup) & 1U) != 0U))
 			{
 				alternate = !alternate;
 			}
 			const bool isInside = fillAlternate ? alternate : (winding != 0);
+
 			if (!wasInside && isInside)
 			{
 				leftBoundary = crossings[firstInGroup].edge;
@@ -2838,6 +2856,7 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 	}
 	const std::vector<glm::vec2> triangles = triangulate_polygon(contour, shape.fillAlternate);
 	std::vector<GLuint> indices;
+
 	if (shape.fill.type == PAINT_RADIAL_GRADIENT)
 	{
 		for (size_t i = 0; i + 2 < triangles.size(); i += 3)
@@ -2872,6 +2891,7 @@ static void add_shape_surface(GraphicsSVG& svg, const ElementSVG& shape, const s
 static void tessellate_shapes(GraphicsSVG& svg, const std::vector<ElementSVG>& shapes)
 {
 	size_t z = 0;
+
 	for (std::vector<ElementSVG>::const_iterator shape = shapes.begin(); shape != shapes.end(); ++shape)
 	{
 		for (std::vector<path_t>::const_iterator path = shape->paths.begin(); path != shape->paths.end(); ++path)
@@ -2881,12 +2901,14 @@ static void tessellate_shapes(GraphicsSVG& svg, const std::vector<ElementSVG>& s
 				switch (shape->paintOrder[i])
 				{
 					case ORDER_STROKE:
+
 						if (shape->stroke.type != PAINT_NONE)
 						{
 							add_shape_contour(svg, *shape, *path, z);
 						}
 						break;
 					case ORDER_FILL:
+
 						if (shape->fill.type != PAINT_NONE)
 						{
 							add_shape_surface(svg, *shape, *path, z);
