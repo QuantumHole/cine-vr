@@ -39,6 +39,11 @@ Users can configure some display options via the OpenVR controller.
 * `libxml2` development headers and `pkg-config` metadata
 * `scan-build` static analyzer from the LLVM Clang tools
 
+## Test Dependencies
+
+* [librsvg](https://wiki.gnome.org/Projects/LibRsvg) command-line tools (`rsvg-convert`) to generate reference images for the SVG rendering regression test
+* `xvfb` to provide a virtual X display for the hidden GLFW/OpenGL context when running `make check` in a headless environment
+
 ## Lint Dependencies
 
 * [uncrustify](https://github.com/uncrustify/uncrustify) source code formatter
