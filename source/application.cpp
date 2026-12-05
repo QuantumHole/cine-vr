@@ -393,7 +393,11 @@ void Application::player_open_file(const std::string& file_name)
 	m_current_file_name = file_name;
 }
 
-void Application::player_show_desktop(void)
+void Application::show_desktop(void)
+{
+}
+
+void Application::desktop_window_selection(void)
 {
 }
 
@@ -468,7 +472,10 @@ void Application::execute_menu_command(const action_t action, const std::string&
 	switch (action)
 	{
 		case ACTION_DESKTOP:
-			player_show_desktop();
+			show_desktop();
+			break;
+		case ACTION_DESKTOP_WINDOW:
+			desktop_window_selection();
 			break;
 		case ACTION_FILE_SELECT:
 			player_open_file(argument);

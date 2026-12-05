@@ -21,4 +21,4 @@ jobs:
       run: |
         lsb_release -a && sudo apt-get update && sudo apt-get install --assume-yes gcc clang clang-tools imagemagick libglfw3-dev libopenvr-dev libglm-dev libmpv-dev
     - name: make
-      run: make compile-headless
+      run: make check && make compile-headless

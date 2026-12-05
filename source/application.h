@@ -176,8 +176,11 @@ class Application : public MenuCommandHandler
 		 */
 		void player_open_file(const std::string& file_name);
 
-		/** Displays the desktop through the player. */
-		void player_show_desktop(void);
+		/** Displays the desktop. */
+		void show_desktop(void);
+
+		/** Select a desktop window to display. */
+		void desktop_window_selection(void);
 
 		/** Returns the media player owned by the application.
 		 * @return Mutable reference to the player
