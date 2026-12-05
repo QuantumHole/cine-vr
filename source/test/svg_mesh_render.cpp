@@ -6,6 +6,7 @@
 
 #include "gui/graphics_svg.h"
 #include "util/file_system.h"
+#include "unittest.h"
 #include <GL/gl.h>
 #include <GL/glext.h>
 #include <GLFW/glfw3.h>
@@ -106,9 +107,8 @@ struct GLResources
 
 struct RegressionBaseline
 {
-	std::size_t changedPixels;
+	size_t changedPixels;
 	double meanAbsoluteRgb;
-	double p95AbsoluteRgb;
 };
 
 struct RgbImage
@@ -119,40 +119,40 @@ struct RgbImage
 };
 
 static const std::map<std::string, RegressionBaseline> regressionBaselines = {
-	{"images/angle.svg",              { 6876, 0.7026667, 0.0}},
-	{"images/back.svg",               {11105, 1.1332424, 0.0}},
-	{"images/backward.svg",           { 8230, 0.7827568, 0.0}},
-	{"images/cube-mono.svg",          { 9036, 0.9415457, 0.0}},
-	{"images/cube-stereo.svg",        {10041, 0.9503317, 0.0}},
-	{"images/cylinder.svg",           {13726, 2.2686761, 0.0}},
-	{"images/delete.svg",             { 7660, 0.7853453, 0.0}},
-	{"images/desktop.svg",            {12455, 1.1099802, 0.0}},
-	{"images/fisheye.svg",            {14719, 2.2107782, 0.0}},
-	{"images/flat.svg",               { 9100, 0.7942695, 0.0}},
-	{"images/force-mono.svg",         {12213, 1.4120251, 0.0}},
-	{"images/forward.svg",            { 8154, 0.7527897, 0.0}},
-	{"images/left-right.svg",         { 9071, 1.1395881, 0.0}},
-	{"images/logo-cinevr.svg",        {12075, 1.3708041, 0.0}},
-	{"images/mono.svg",               { 7000, 0.7135502, 0.0}},
-	{"images/next.svg",               { 8620, 0.8155733, 0.0}},
-	{"images/open.svg",               { 8902, 0.8472864, 0.0}},
-	{"images/pause.svg",              { 8547, 0.7845169, 0.0}},
-	{"images/play.svg",               { 6483, 0.6342391, 0.0}},
-	{"images/power.svg",              {11788, 1.3463650, 0.0}},
-	{"images/previous.svg",           { 8620, 0.7818029, 0.0}},
-	{"images/progress-bar.svg",       { 1816, 0.1488897, 0.0}},
-	{"images/progress-cursor.svg",    { 2315, 0.2171679, 0.0}},
-	{"images/screen-calibration.svg", {33733, 7.5253243, 0.0}},
-	{"images/select-audio.svg",       {12611, 1.0426477, 0.0}},
-	{"images/select-subtitle.svg",    {15777, 1.2288395, 0.0}},
-	{"images/settings.svg",           {25973, 4.7460823, 0.0}},
-	{"images/sphere.svg",             { 8950, 1.1486025, 0.0}},
-	{"images/stretch.svg",            {12099, 2.0001152, 0.0}},
-	{"images/switch-eyes.svg",        {12526, 1.5526821, 0.0}},
-	{"images/top-bottom.svg",         { 9058, 1.1375395, 0.0}},
-	{"images/volume.svg",             {12760, 1.1969251, 0.0}},
-	{"images/window.svg",             { 8523, 0.7779650, 0.0}},
-	{"images/zoom.svg",               {17747, 1.9829049, 0.0}},
+	{"images/angle.svg",              { 6876, 0.7026667}},
+	{"images/back.svg",               {11105, 1.1332424}},
+	{"images/backward.svg",           { 8230, 0.7827568}},
+	{"images/cube-mono.svg",          { 9036, 0.9415457}},
+	{"images/cube-stereo.svg",        {10041, 0.9503317}},
+	{"images/cylinder.svg",           {13726, 2.2686761}},
+	{"images/delete.svg",             { 7660, 0.7853453}},
+	{"images/desktop.svg",            {12455, 1.1099802}},
+	{"images/fisheye.svg",            {14719, 2.2107782}},
+	{"images/flat.svg",               { 9100, 0.7942695}},
+	{"images/force-mono.svg",         {12213, 1.4120251}},
+	{"images/forward.svg",            { 8154, 0.7527897}},
+	{"images/left-right.svg",         { 9071, 1.1395881}},
+	{"images/logo-cinevr.svg",        {12075, 1.3708041}},
+	{"images/mono.svg",               { 7000, 0.7135502}},
+	{"images/next.svg",               { 8620, 0.8155733}},
+	{"images/open.svg",               { 8902, 0.8472864}},
+	{"images/pause.svg",              { 8547, 0.7845169}},
+	{"images/play.svg",               { 6483, 0.6342391}},
+	{"images/power.svg",              {11788, 1.3463650}},
+	{"images/previous.svg",           { 8620, 0.7818029}},
+	{"images/progress-bar.svg",       { 1816, 0.1488897}},
+	{"images/progress-cursor.svg",    { 2315, 0.2171679}},
+	{"images/screen-calibration.svg", {33733, 7.5253243}},
+	{"images/select-audio.svg",       {12611, 1.0426477}},
+	{"images/select-subtitle.svg",    {15777, 1.2288395}},
+	{"images/settings.svg",           {25973, 4.7460823}},
+	{"images/sphere.svg",             { 8950, 1.1486025}},
+	{"images/stretch.svg",            {12099, 2.0001152}},
+	{"images/switch-eyes.svg",        {12526, 1.5526821}},
+	{"images/top-bottom.svg",         { 9058, 1.1375395}},
+	{"images/volume.svg",             {12760, 1.1969251}},
+	{"images/window.svg",             { 8523, 0.7779650}},
+	{"images/zoom.svg",               {17747, 1.9829049}},
 };
 
 static const size_t imageSize = 900;
@@ -170,7 +170,7 @@ static GLuint compile_shader(const GLenum type, const char* source)
 	{
 		GLint length = 0;
 		glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
-		std::string log(static_cast<std::size_t>(std::max(length, 1)), '\0');
+		std::string log(static_cast<size_t>(std::max(length, 1)), '\0');
 		glGetShaderInfoLog(shader, length, nullptr, &log[0]);
 		glDeleteShader(shader);
 		throw std::runtime_error("shader compilation failed: " + log);
@@ -224,7 +224,7 @@ static GLuint create_program(void)
 	{
 		GLint length = 0;
 		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
-		std::string log(static_cast<std::size_t>(std::max(length, 1)), '\0');
+		std::string log(static_cast<size_t>(std::max(length, 1)), '\0');
 		glGetProgramInfoLog(program, length, nullptr, &log[0]);
 		glDeleteProgram(program);
 		throw std::runtime_error("shader link failed: " + log);
@@ -271,9 +271,9 @@ static RgbImage render_svg(GLFWwindow* window, const char* svgPath)
 	glUseProgram(glResources.program);
 	glUniform1f(glGetUniformLocation(glResources.program, "maxLayer"), maxLayer);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-	std::size_t triangles = 0;
-	std::size_t emptyMeshes = 0;
-	for (std::size_t shapeIndex = 0; shapeIndex < svg.shapes().size(); ++shapeIndex)
+	size_t triangles = 0;
+	size_t emptyMeshes = 0;
+	for (size_t shapeIndex = 0; shapeIndex < svg.shapes().size(); ++shapeIndex)
 	{
 		const ShapeData& shape = svg.shapes()[shapeIndex];
 
@@ -292,11 +292,11 @@ static RgbImage render_svg(GLFWwindow* window, const char* svgPath)
 					maxBounds = glm::max(maxBounds, vertex.position());
 				}
 				std::cerr << " bounds=" << std::setprecision(7)
-				          << minBounds.x << ',' << minBounds.y << ".." << maxBounds.x << ',' << maxBounds.y << '\n';
+				          << minBounds.x << ',' << minBounds.y << ".." << maxBounds.x << ',' << maxBounds.y << std::endl;
 			}
 			else
 			{
-				std::cerr << '\n';
+				std::cerr << std::endl;
 			}
 		}
 		std::vector<RenderVertex> vertices;
@@ -320,8 +320,8 @@ static RgbImage render_svg(GLFWwindow* window, const char* svgPath)
 	{
 		for (size_t x = 0; x < imageSize; ++x)
 		{
-			const std::size_t sourceIndex = ((imageSize - 1 - y) * imageSize + x) * 4;
-			const std::size_t targetIndex = (y * imageSize + x) * 3;
+			const size_t sourceIndex = ((imageSize - 1 - y) * imageSize + x) * 4;
+			const size_t targetIndex = (y * imageSize + x) * 3;
 			rgb[targetIndex] = rgba[sourceIndex];
 			rgb[targetIndex + 1] = rgba[sourceIndex + 1];
 			rgb[targetIndex + 2] = rgba[sourceIndex + 2];
@@ -333,37 +333,6 @@ static RgbImage render_svg(GLFWwindow* window, const char* svgPath)
 	          << " emptyMeshes=" << emptyMeshes << std::endl;
 	return {static_cast<png_uint_32>(imageSize), static_cast<png_uint_32>(imageSize), std::move(rgb)};
 }
-
-class TemporaryDirectory
-{
-	public:
-		TemporaryDirectory() : m_path()
-		{
-			char pathTemplate[] = "/tmp/svg-mesh-regression-XXXXXX";
-			char* path = mkdtemp(pathTemplate);
-
-			if (path == nullptr)
-			{
-				throw std::runtime_error("unable to create temporary regression directory");
-			}
-			m_path = path;
-		}
-
-		~TemporaryDirectory()
-		{
-			std::remove((m_path + "/mesh.png").c_str());
-			std::remove((m_path + "/reference.png").c_str());
-			rmdir(m_path.c_str());
-		}
-
-		const std::string& path() const
-		{
-			return m_path;
-		}
-
-	private:
-		std::string m_path;
-};
 
 static std::string shell_quote(const std::string& value)
 {
@@ -441,12 +410,15 @@ static double svg_view_box_aspect(const std::string& path)
 	return std::abs(width / height);
 }
 
-static RgbImage make_reference_canvas(const std::string& path, const double aspect,
+static RgbImage make_reference_canvas(const std::string& path,
+                                      const double aspect,
                                       const std::string& outputPath)
 {
-	const char* dimensionOption = aspect >= 1.0 ? "-w" : "-h";
-	const std::string command = "rsvg-convert " + std::string(dimensionOption) + " " + std::to_string(imageSize) +
-	                            " " + shell_quote(path) + " -o " + shell_quote(outputPath);
+	const std::string dimensionOption = ((aspect >= 1.0) ? "-w" : "-h");
+	const std::string command = "rsvg-convert " + std::string(dimensionOption) +
+	                            " " + std::to_string(imageSize) +
+	                            " " + shell_quote(path) +
+	                            " -o " + shell_quote(outputPath);
 
 	if (std::system(command.c_str()) != 0)
 	{
@@ -463,18 +435,34 @@ static RgbImage make_reference_canvas(const std::string& path, const double aspe
 	const size_t offsetY = (imageSize - raster.height) / 2;
 	for (size_t row = 0; row < raster.height; ++row)
 	{
-		const std::size_t sourceOffset = row * raster.width * 3;
-		const std::size_t targetOffset = ((row + offsetY) * imageSize + offsetX) * 3;
+		const size_t sourceOffset = row * raster.width * 3;
+		const size_t targetOffset = ((row + offsetY) * imageSize + offsetX) * 3;
 		std::copy_n(raster.pixels.begin() + static_cast<std::ptrdiff_t>(sourceOffset),
-		            static_cast<std::size_t>(raster.width * 3),
+		            static_cast<size_t>(raster.width * 3),
 		            canvas.pixels.begin() + static_cast<std::ptrdiff_t>(targetOffset));
 	}
 	return canvas;
 }
 
+static double percentileValue(const std::vector<size_t>& histogram, const size_t rank)
+{
+	size_t cumulative = 0;
+
+	for (size_t value = 0; value < histogram.size(); ++value)
+	{
+		cumulative += histogram[value];
+
+		if (cumulative > rank)
+		{
+			return static_cast<double>(value);
+		}
+	}
+	return static_cast<double>(histogram.size() - 1);
+}
+
 static int run_regression_test(void)
 {
-	constexpr std::size_t changedPixelTolerance = 4050;
+	constexpr size_t changedPixelTolerance = 4050;
 	constexpr double meanAbsoluteTolerance = 0.5;
 	constexpr double p95Tolerance = 8.0;
 	struct stat imagesStatus {};
@@ -486,11 +474,10 @@ static int run_regression_test(void)
 
 	FileSystem fs;
 	const std::string image_dir = "images";
+	const std::string temporary_dir = fs.temporary_directory();
 	std::set<std::string> svgFiles = fs.file_names(image_dir, false);
 	std::vector<std::string> failures;
 	GLFWSession context(imageSize);
-
-	TemporaryDirectory temporary;
 
 	for (std::string svgName: svgFiles)
 	{
@@ -518,7 +505,7 @@ static int run_regression_test(void)
 		{
 			const RgbImage actual = render_svg(context.window(), baselinePosition->first.c_str());
 
-			const std::string referencePath = temporary.path() + "/reference.png";
+			const std::string referencePath = temporary_dir + "/" + svgName + ".png";
 			const RgbImage expected = make_reference_canvas(baselinePosition->first, svg_view_box_aspect(baselinePosition->first), referencePath);
 			std::remove(referencePath.c_str());
 
@@ -526,20 +513,19 @@ static int run_regression_test(void)
 			{
 				throw std::runtime_error("rendered and reference image dimensions differ");
 			}
-			std::vector<std::size_t> histogram(256, 0);
+			std::vector<size_t> histogram(256, 0);
 			std::uint64_t totalError = 0;
-			std::size_t changedPixels = 0;
-			const std::size_t pixelCount = imageSize * imageSize;
-			for (std::size_t pixel = 0; pixel < pixelCount; ++pixel)
+			size_t changedPixels = 0;
+			for (size_t pixel = 0; pixel < imageSize * imageSize; pixel++)
 			{
 				int maximumChannelError = 0;
-				for (std::size_t channel = 0; channel < 3; ++channel)
+				for (size_t channel = 0; channel < 3; channel++)
 				{
-					const std::size_t index = pixel * 3 + channel;
+					const size_t index = pixel * 3 + channel;
 					const int error = std::abs(static_cast<int>(expected.pixels[index]) - static_cast<int>(actual.pixels[index]));
 					maximumChannelError = std::max(maximumChannelError, error);
 					totalError += static_cast<std::uint64_t>(error);
-					++histogram[static_cast<std::size_t>(error)];
+					++histogram[static_cast<size_t>(error)];
 				}
 
 				if (maximumChannelError > 12)
@@ -547,58 +533,36 @@ static int run_regression_test(void)
 					++changedPixels;
 				}
 			}
-			const std::size_t valueCount = pixelCount * 3;
-			const double meanError = static_cast<double>(totalError) / static_cast<double>(valueCount);
-			const double percentileRank = 0.95 * static_cast<double>(valueCount - 1);
-			const std::size_t lowerRank = static_cast<std::size_t>(std::floor(percentileRank));
-			const std::size_t upperRank = static_cast<std::size_t>(std::ceil(percentileRank));
-			const std::function<double(const std::size_t)> percentileValue = [&histogram](const std::size_t rank)
-																			 {
-																				 std::size_t cumulative = 0;
-																				 for (std::size_t value = 0; value < histogram.size(); ++value)
-																				 {
-																					 cumulative += histogram[value];
-
-																					 if (cumulative > rank)
-																					 {
-																						 return static_cast<double>(value);
-																					 }
-																				 }
-																				 return 255.0;
-																			 };
-			const double lowerValue = percentileValue(lowerRank);
-			const double p95Error = lowerValue + (percentileValue(upperRank) - lowerValue) * (percentileRank - static_cast<double>(lowerRank));
+			const size_t byteCount = imageSize * imageSize * 3;
+			const double meanError = static_cast<double>(totalError) / static_cast<double>(byteCount);
+			const double percentileRank = 0.95 * static_cast<double>(byteCount - 1);
+			const size_t lowerRank = static_cast<size_t>(std::floor(percentileRank));
+			const size_t upperRank = static_cast<size_t>(std::ceil(percentileRank));
+			const double lowerValue = percentileValue(histogram, lowerRank);
+			const double p95Error = lowerValue + (percentileValue(histogram, upperRank) - lowerValue) * (percentileRank - static_cast<double>(lowerRank));
 			const RegressionBaseline& baseline = baselinePosition->second;
-			const std::size_t changedLimit = baseline.changedPixels + changedPixelTolerance;
-			const double meanLimit = baseline.meanAbsoluteRgb + meanAbsoluteTolerance;
-			const double p95Limit = baseline.p95AbsoluteRgb + p95Tolerance;
-			std::ostringstream report;
-			report << baselinePosition->first << ": changed=" << changedPixels << '/' << changedLimit
-			       << " mean=" << std::fixed << std::setprecision(4) << meanError << '/' << meanLimit
-			       << " p95=" << std::setprecision(1) << p95Error << '/' << p95Limit;
-			std::cout << report.str() << '\n';
 
-			if ((changedPixels > changedLimit) || (meanError > meanLimit) || (p95Error > p95Limit))
-			{
-				failures.push_back(report.str());
-			}
+			CHECK(changedPixels <= baseline.changedPixels + changedPixelTolerance);
+			CHECK(meanError <= baseline.meanAbsoluteRgb + meanAbsoluteTolerance);
+			CHECK(p95Error <= p95Tolerance);
 		}
 		catch (const std::exception& error)
 		{
-			failures.push_back(baselinePosition->first + ": " + error.what());
+			CHECK(false);
 		}
 	}
+
+	std::remove(temporary_dir.c_str());
 
 	if (!failures.empty())
 	{
 		std::cerr << "SVG render regression failed:\n";
 		for (const std::string& failure : failures)
 		{
-			std::cerr << "  " << failure << '\n';
+			std::cerr << "  " << failure << std::endl;
 		}
 		return 1;
 	}
-	std::cout << "SVG render regression passed for " << svgFiles.size() << " images.\n";
 	return 0;
 }
 
@@ -606,7 +570,10 @@ int main(const int, char**)
 {
 	try
 	{
-		return run_regression_test();
+		unittest_init("SVG RENDER REGRESSION");
+		int status = run_regression_test();
+		unittest_finish();
+		return status;
 	}
 	catch (const std::exception& error)
 	{

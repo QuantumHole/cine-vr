@@ -97,6 +97,11 @@ class FileSystem
 		 * @return File contents
 		 */
 		std::string read_file(const std::string& path) const;
+
+		/** Returns the path to a temporary directory.
+		 * @return Path to the temporary directory
+		 */
+		std::string temporary_directory(void) const;
 };
 
 #endif

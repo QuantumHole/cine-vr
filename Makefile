@@ -62,12 +62,14 @@ RESOURCES := $(shell find images shaders -type f -and \( -name '*.glsl' -or -nam
 RESOURCES_INC := build/resources.inc
 RESOURCES_MAP_INC := build/resources_map.inc
 RESOURCE_OBJECTS := $(patsubst %,$(BUILD_DIR)/%.o,$(RESOURCES))
+
 SVG_STYLE_TEST_OBJECTS := \
 	$(BUILD_DIR)/svg_style_test.o \
 	$(BUILD_DIR)/svg_style.o \
 	$(BUILD_DIR)/node_css.o \
 	$(BUILD_DIR)/node_xml.o \
 	$(BUILD_DIR)/string_tools.o
+
 SVG_MESH_RENDER_OBJECTS := \
 	$(BUILD_DIR)/svg_mesh_render.o \
 	$(BUILD_DIR)/graphics_svg.o \
@@ -78,6 +80,8 @@ SVG_MESH_RENDER_OBJECTS := \
 	$(BUILD_DIR)/file_system.o \
 	$(BUILD_DIR)/resource_manager.o \
 	$(BUILD_DIR)/vertex.o \
+	$(BUILD_DIR)/ansi_string.o \
+	$(BUILD_DIR)/unittest.o \
 	$(RESOURCE_OBJECTS)
 
 all: $(TARGET)
