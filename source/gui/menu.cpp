@@ -143,7 +143,7 @@ void Menu::list_files(LinePanel& panel)
 		if (fs.is_video(ext))
 		{
 			ThumbnailStore store(full);
-			Thumbnail thumbnail = store.get_thumbnail(-1.0f);
+			Thumbnail thumbnail = store.get_timeline();
 			size_t preview_texture = 0;
 
 			if ((thumbnail.width > 0) && (thumbnail.height > 0) && !thumbnail.pixels.empty())
@@ -183,7 +183,7 @@ Thumbnail Menu::load_thumbnail(const std::string& video_file) const
 {
 	ThumbnailStore store(video_file);
 
-	return store.get_thumbnail(-1.0f);
+	return store.get_timeline();
 }
 
 void Menu::create_points(void)

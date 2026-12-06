@@ -184,8 +184,8 @@ Thumbnail ThumbnailGenerator::scale_frame(const AVFrame* frame, const int64_t ti
 
 	// squeeze thumbnails for videos with bigger aspect ratio.
 	const double max_aspect = 2.0 * 21.0 / 9.0;
-	const int width =
-		std::max(1, static_cast<int>(std::lround(static_cast<double>(m_thumbnail_height) * std::min(max_aspect,
+	const size_t width =
+		std::max(1lu, static_cast<size_t>(std::lround(static_cast<double>(m_thumbnail_height) * std::min(max_aspect,
 		                                                                                            pixel_aspect *
 		                                                                                            static_cast<double>(frame->width) / static_cast<double>(frame->height)
 		                                                                                            ))));
@@ -195,7 +195,7 @@ Thumbnail ThumbnailGenerator::scale_frame(const AVFrame* frame, const int64_t ti
 			frame->width,
 			frame->height,
 			static_cast<AVPixelFormat>(frame->format),
-			width,
+			static_cast<int>(width),
 			static_cast<int>(m_thumbnail_height),
 			AV_PIX_FMT_RGB24,
 			SWS_POINT,
@@ -214,7 +214,7 @@ Thumbnail ThumbnailGenerator::scale_frame(const AVFrame* frame, const int64_t ti
 	Thumbnail thumbnail;
 
 	thumbnail.width = width;
-	thumbnail.height = static_cast<int>(m_thumbnail_height);
+	thumbnail.height = m_thumbnail_height;
 	thumbnail.stride = width * 3;
 	thumbnail.timestampMs = timestamp_ms;
 	thumbnail.pixels.resize(static_cast<size_t>(thumbnail.stride) * m_thumbnail_height);
@@ -226,7 +226,7 @@ Thumbnail ThumbnailGenerator::scale_frame(const AVFrame* frame, const int64_t ti
 		nullptr
 	};
 
-	int dstLinesize[4] = {thumbnail.stride, 0, 0, 0};
+	int dstLinesize[4] = {static_cast<int>(thumbnail.stride), 0, 0, 0};
 
 	// scale and convert to RGB24
 	int scaledHeight = sws_scale(

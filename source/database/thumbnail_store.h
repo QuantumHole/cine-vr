@@ -42,12 +42,11 @@ class ThumbnailStore
 		 */
 		explicit ThumbnailStore(const std::string& file_path);
 
-		/** Loads the cached thumbnail nearest to the requested timestamp.
+		/** Loads the cached timeline thumbnail.
 		 * If no usable cached thumbnail exists, generation is scheduled asynchronously and an empty thumbnail is returned.
-		 * @param timestamp Requested video timestamp in seconds
 		 * @return Cached thumbnail, or an empty thumbnail when unavailable
 		 */
-		Thumbnail get_thumbnail(const float timestamp) const;
+		Thumbnail get_timeline(void) const;
 		/** Loads all cached thumbnail slices as a packed RGB24 timeline volume.
 		 * @return Thumbnail volume, or an empty volume when no valid cached data exists
 		 */

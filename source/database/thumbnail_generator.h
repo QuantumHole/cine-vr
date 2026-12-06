@@ -18,9 +18,9 @@ extern "C" {
 /** Video frame converted to the pixel format used by the thumbnail pipeline. */
 struct Thumbnail
 {
-	int width = 0;                       ///< Image width in pixels.
-	int height = 0;                      ///< Image height in pixels.
-	int stride = 0;                      ///< Number of bytes in one image row.
+	size_t width = 0;                    ///< Image width in pixels.
+	size_t height = 0;                   ///< Image height in pixels.
+	size_t stride = 0;                   ///< Number of bytes in one image row.
 	int64_t timestampMs = 0;             ///< Timestamp of the source frame in milliseconds from the video start.
 	std::vector<uint8_t> pixels = {};    ///< Interleaved RGB24 pixel data, with stride bytes per row.
 };

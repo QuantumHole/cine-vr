@@ -17,56 +17,44 @@
 static std::mutex thumbnail_jobs_mutex;
 static std::set<std::string> thumbnail_jobs;
 
-static Thumbnail mix_frames(const std::vector<Thumbnail>& thumbnails)
+static Thumbnail mix_frames(const Thumbnail& thumbstrip)
 {
 	Thumbnail timeline;
 
-	if (thumbnails.empty())
+	if ((thumbstrip.width <= 0) ||
+	    (thumbstrip.height <= 0) ||
+	    (thumbstrip.stride <= 0) ||
+		(thumbstrip.pixels.size() < thumbstrip.width * thumbstrip.height * 3))
 	{
 		return timeline;
 	}
 
-	if ((thumbnails.size() > static_cast<size_t>(std::numeric_limits<int>::max() / 3)) ||
-	    (thumbnails[0].height <= 0))
-	{
-		throw std::runtime_error("Invalid thumbnail dimensions for timeline");
-	}
-
-	timeline.width = static_cast<int>(thumbnails.size());
-	timeline.height = thumbnails[0].height;
+	const size_t numFrames = thumbstrip.pixels.size() / (thumbstrip.height * thumbstrip.stride);
+	timeline.width = numFrames;
+	timeline.height = thumbstrip.height;
 	timeline.stride = timeline.width * 3;
 	timeline.timestampMs = -1;
-	timeline.pixels.resize(static_cast<size_t>(timeline.stride) * static_cast<size_t>(timeline.height));
+	timeline.pixels.resize(timeline.stride * timeline.height);
 
-	const size_t tn_stride = static_cast<size_t>(thumbnails[0].stride);
-	for (size_t frameIndex = 0; frameIndex < thumbnails.size(); frameIndex++)
+	for (size_t row = 0; row < static_cast<size_t>(thumbstrip.height) * numFrames; row++)
 	{
-		const Thumbnail& thumbnail = thumbnails[frameIndex];
+		const size_t source_offset = row * thumbstrip.stride;
 
-		if ((thumbnail.width <= 0) || (thumbnail.height <= 0) ||
-		    (static_cast<size_t>(thumbnail.stride) != tn_stride) ||
-		    (thumbnail.pixels.size() != static_cast<size_t>(thumbnail.stride) * static_cast<size_t>(thumbnail.height)))
+		const size_t target_x = row / thumbstrip.height;
+		const size_t target_y = row % thumbstrip.height;
+		const size_t targetOffset = (target_y * timeline.stride) + (target_x * 3);
+
+		for (size_t channel = 0; channel < 3; channel++)
 		{
-			throw std::runtime_error("Invalid thumbnail buffer while building timeline");
-		}
-
-		for (size_t row = 0; row < static_cast<size_t>(timeline.height); row++)
-		{
-			const size_t sourceRowOffset = row * static_cast<size_t>(thumbnail.stride);
-			const size_t targetOffset = row * static_cast<size_t>(timeline.stride) + frameIndex * 3;
-
-			for (size_t channel = 0; channel < 3; channel++)
+			uint64_t sum = 0;
+			for (size_t column = 0; column < thumbstrip.width; column++)
 			{
-				uint64_t sum = 0;
-				for (int column = 0; column < thumbnail.width; column++)
-				{
-					const size_t sourceOffset = sourceRowOffset + static_cast<size_t>(column) * 3 + channel;
-					sum += thumbnail.pixels[sourceOffset];
-				}
-
-				timeline.pixels[targetOffset + channel] = static_cast<uint8_t>((sum + static_cast<uint64_t>(thumbnail.width / 2)) /
-				                                                               static_cast<uint64_t>(thumbnail.width));
+				const size_t so = source_offset + column * 3 + channel;
+				sum += thumbstrip.pixels[so];
 			}
+
+			timeline.pixels[targetOffset + channel] =
+				static_cast<uint8_t>((sum + thumbstrip.width / 2) /	thumbstrip.width);
 		}
 	}
 
@@ -88,28 +76,27 @@ static void generate_thumbnails(const std::string& video_file, size_t video_id)
 			video_id = database.store_video(video_file, static_cast<float>(generator.duration()));
 		}
 
+		// store the thumbnails as a single 3D volume
+		// width and height are the same as the individual thumbnails
+		// size of pixels is width * height * number of thumbnails * 3 (RGB)
 		const SQLiteDB::format_t tn_format = SQLiteDB::FORMAT_RGB24;    // uncompressed 24bit RGB values
-		Thumbnail thumbs;
+		Thumbnail thumbstrip;
 		for (const Thumbnail& thumbnail : thumbnails)
 		{
-			thumbs.width = thumbnail.width;
-			thumbs.height = thumbnail.height;
-			thumbs.pixels.insert(thumbs.pixels.end(), thumbnail.pixels.begin(), thumbnail.pixels.end());
+			thumbstrip.width = thumbnail.width;
+			thumbstrip.height = thumbnail.height;
+			thumbstrip.stride = thumbnail.width * 3;
+			thumbstrip.pixels.insert(thumbstrip.pixels.end(), thumbnail.pixels.begin(), thumbnail.pixels.end());
 		}
 		database.store_thumbnail(
 			video_id, -2.0f, tn_format,
-			static_cast<size_t>(thumbs.width),
-			static_cast<size_t>(thumbs.height),
+			static_cast<size_t>(thumbstrip.width),
+			static_cast<size_t>(thumbstrip.height),
 			thumbnails.size(),
-			thumbs.pixels);
+			thumbstrip.pixels);
 
-		const Thumbnail timeline = mix_frames(thumbnails);
-		database.store_thumbnail(
-			video_id, -1.0f, tn_format,
-			static_cast<size_t>(timeline.width),
-			static_cast<size_t>(timeline.height),
-			1,
-			timeline.pixels);
+		const Thumbnail timeline = mix_frames(thumbstrip);
+		std::cout << "received timeline " << timeline.width << "x" << timeline.height << " for " << video_file << std::endl;
 	}
 	catch (const std::exception& error)
 	{
@@ -129,7 +116,7 @@ ThumbnailStore::ThumbnailStore(const std::string& file_path) :
 {
 }
 
-Thumbnail ThumbnailStore::get_thumbnail(const float timestamp) const
+Thumbnail ThumbnailStore::get_timeline(void) const
 {
 	Thumbnail thumbnail;
 
@@ -138,31 +125,32 @@ Thumbnail ThumbnailStore::get_thumbnail(const float timestamp) const
 		const SQLiteDB& database = Application::instance().database();
 
 		float duration = 0.0f;
-		SQLiteDB::format_t format = SQLiteDB::FORMAT_RGB24;
-		size_t width = 0;
-		size_t height = 0;
-		size_t slices = 0;
-		std::vector<uint8_t> data;
 		const size_t video_id = database.read_video(m_file_path, duration);
 
 		if (video_id)
 		{
-			database.read_thumbnail(video_id, timestamp, format, width, height, slices, data);
-		}
+			SQLiteDB::format_t format = SQLiteDB::FORMAT_RGB24;
+			size_t width = 0;
+			size_t height = 0;
+			size_t slices = 0;
+			std::vector<uint8_t> data;
+			database.read_thumbnail(video_id, -2.0f, format, width, height, slices, data);
 
-		if (!data.empty() && (format == SQLiteDB::FORMAT_RGB24) && (width > 0) && (height > 0) &&
-		    (width <= static_cast<size_t>(std::numeric_limits<int>::max() / 3)) &&
-		    (height <= static_cast<size_t>(std::numeric_limits<int>::max())))
-		{
-			const size_t stride = width * 3;
-
-			if (data.size() >= stride * height)
+			if ((format == SQLiteDB::FORMAT_RGB24) && (width > 0) && (height > 0) && (slices > 0) &&
+			    (width <= std::numeric_limits<size_t>::max() / 3))
 			{
-				thumbnail.width = static_cast<int>(width);
-				thumbnail.height = static_cast<int>(height);
-				thumbnail.stride = static_cast<int>(stride);
-				thumbnail.timestampMs = -1;
-				thumbnail.pixels = std::move(data);
+				const size_t stride = width * 3;
+				if ((height <= std::numeric_limits<size_t>::max() / stride) &&
+				    (slices <= std::numeric_limits<size_t>::max() / (stride * height)) &&
+				    (data.size() == stride * height * slices))
+				{
+					Thumbnail thumbstrip;
+					thumbstrip.width = width;
+					thumbstrip.height = height;
+					thumbstrip.stride = stride;
+					thumbstrip.pixels = std::move(data);
+					thumbnail = mix_frames(thumbstrip);
+				}
 			}
 		}
 
