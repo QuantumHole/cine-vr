@@ -95,15 +95,6 @@ class SQLiteDB
 		std::string checksum_file(const std::string& path) const;
 
 	public:
-		/** Encoding formats supported by thumbnail records. */
-		typedef enum
-		{
-			FORMAT_RGB24,      ///< Uncompressed 24-bit RGB pixel data.
-			FORMAT_JPEG,       ///< JPEG-compressed data, intended for regular thumbnails.
-			FORMAT_PNG,        ///< PNG-compressed data, intended for timeline previews.
-			FORMAT_WEBP        ///< WebP format identifier; encoding and decoding are not supported yet.
-		}
-		format_t;
 
 		/** Opens or creates the application database and applies pending schema migrations.
 		 * The database file is stored in the user's configuration directory.
@@ -193,35 +184,31 @@ class SQLiteDB
 		                    const bool switch_eyes,
 		                    const bool mono) const;
 
-		/** Reads thumbnail data for a video at a timestamp, matching within 0.1 seconds.
+		/** Reads thumbnail data for a video.
+		 * All thumbnails for a video are stored in a single record, with each slice stacked vertically.
+		 * Thumbnails are stored in RGB24 format, with a stride of width * 3 bytes per row.
 		 * @param video_id ID of the video owning the thumbnail
-		 * @param time Requested timestamp in seconds
-		 * @param format Receives the thumbnail encoding format
 		 * @param width Receives the thumbnail image width in pixels
 		 * @param height Receives the thumbnail image height in pixels
 		 * @param slices Receives the number of thumbnails represented in the image
 		 * @param data Receives the encoded or raw thumbnail bytes
 		 */
 		void read_thumbnail(const size_t video_id,
-		                    const float time,
-		                    format_t& format,
 		                    size_t& width,
 		                    size_t& height,
 		                    size_t& slices,
 		                    std::vector<uint8_t>& data) const;
 
-		/** Stores or replaces thumbnail data for a video at a timestamp.
+		/** Stores or replaces thumbnail data for a video.
+		 * All thumbnails for a video are stored in a single record, with each slice stacked vertically.
+		 * Thumbnails are stored in RGB24 format, with a stride of width * 3 bytes per row.
 		 * @param video_id ID of the video owning the thumbnail
-		 * @param time Timestamp represented by the thumbnail, in seconds
-		 * @param format Encoding format of the thumbnail data
 		 * @param width Thumbnail image width in pixels
 		 * @param height Thumbnail image height in pixels
 		 * @param slices Number of thumbnails represented in the image
 		 * @param data Encoded or raw thumbnail bytes
 		 */
 		void store_thumbnail(const size_t video_id,
-		                     const float time,
-		                     const format_t format,
 		                     const size_t width,
 		                     const size_t height,
 		                     const size_t slices,

@@ -214,110 +214,36 @@ void SQLiteDB::update_database_v2(void) const
 
 void SQLiteDB::update_database_v3(void) const
 {
-	// find out all video IDs with thumbnails, ignore global preview strips.
-	const std::string list_frames = "SELECT DISTINCT video FROM thumbnail WHERE time >= 0.0";
-	sqlite3_stmt* stmt = prepare_statement(list_frames, 0);
-	std::set<size_t> video_ids;
-	bool done = false;
-
-	while (!done)
-	{
-		int status = sqlite3_step(stmt);
-		switch (status)
-		{
-			case SQLITE_ROW:
-				video_ids.insert(static_cast<size_t>(sqlite3_column_int(stmt, 0)));
-				break;
-
-			case SQLITE_DONE:
-				done = true;
-				break;
-
-			case SQLITE_BUSY:
-				// repeat query step
-				break;
-
-			default:
-				throw std::runtime_error("invalid query result (" + std::to_string(__LINE__) + "): " + std::to_string(status));
-		}
-	}
-	sqlite3_finalize(stmt);
-
-	for (const size_t video : video_ids)
-	{
-		std::cout << "converting thumbnails for video " << video << std::endl;
-
-		// load thumbnail timestamps, ignore global preview strips.
-		const std::string statement = "SELECT time FROM thumbnail WHERE video = ?1 AND time >= 0.0";
-		stmt = prepare_statement(statement, 1);
-
-		if (sqlite3_bind_int(stmt, 1, static_cast<int>(video)) != SQLITE_OK)
-		{
-			throw std::runtime_error("failed binding parameter");
-		}
-
-		float time = 0.0f;
-		std::vector<float> timestamps;
-		done = false;
-		while (!done)
-		{
-			int status = sqlite3_step(stmt);
-			switch (status)
-			{
-				case SQLITE_ROW:
-					time = static_cast<float>(sqlite3_column_double(stmt, 0));
-					timestamps.push_back(time);
-					break;
-				case SQLITE_DONE:
-					done = true;
-					break;
-				case SQLITE_BUSY:
-					// repeat query step
-					break;
-
-				default:
-					throw std::runtime_error("invalid query result (" + std::to_string(__LINE__) + "): " + std::to_string(status));
-			}
-		}
-		sqlite3_finalize(stmt);
-
-		SQLiteDB::format_t format = SQLiteDB::FORMAT_RGB24;
-		size_t width = 0;
-		size_t height = 0;
-		size_t slices3d = 0;
-		std::vector<uint8_t> pixels3d;
-		for (const float timestamp : timestamps)
-		{
-			size_t slices = 0;
-			std::vector<uint8_t> pixels;
-			read_thumbnail(video, timestamp, format, width, height, slices, pixels);
-
-			if ((format != SQLiteDB::FORMAT_RGB24) || (width == 0) || (height == 0) || (slices != 1) ||
-			    (pixels.size() != width * height * slices * 3))
-			{
-				continue;
-			}
-
-			pixels3d.insert(pixels3d.end(), pixels.begin(), pixels.end());
-			slices3d++;
-		}
-
-		if (slices3d == timestamps.size())
-		{
-			store_thumbnail(video, -2.0, format, width, height, slices3d, pixels3d);
-		}
-
-		// delete single frame thumbnails
-		const std::string delete_thumbnails = "DELETE FROM thumbnail WHERE video=?1 AND time >= 0.0";
-		stmt = prepare_statement(delete_thumbnails, 1);
-
-		if (sqlite3_bind_int(stmt, 1, static_cast<int>(video)) != SQLITE_OK)
-		{
-			throw std::runtime_error("failed binding parameter");
-		}
-
-		run_statement(stmt);
-	}
+	const std::string update_thumbnails = ""
+	"BEGIN IMMEDIATE;"
+	"WITH merged AS ("
+	"	SELECT"
+	"		t.video,"
+	"		("
+	"			SELECT x.width FROM thumbnail AS x"
+	"			WHERE x.video = t.video AND x.time >= 0.0"
+	"			ORDER BY x.time, x.rowid LIMIT 1"
+	"		) AS width,"
+	"		("
+	"			SELECT x.height FROM thumbnail AS x"
+	"			WHERE x.video = t.video AND x.time >= 0.0"
+	"			ORDER BY x.time, x.rowid LIMIT 1"
+	"		) AS height,"
+	"		unhex(group_concat(hex(t.thumbnail), '' ORDER BY t.time, t.rowid)) AS thumbnail,"
+	"		SUM(t.slices) AS slices"
+	"	FROM thumbnail AS t"
+	"	WHERE t.time >= 0.0"
+	"	GROUP BY t.video"
+	")"
+	"INSERT OR REPLACE INTO thumbnail"
+	"	(video, time, format, width, height, slices, thumbnail)"
+	"SELECT video, -2.0, 0, width, height, slices, thumbnail"
+	"FROM merged;"
+	"DELETE FROM thumbnail"
+	"WHERE time >= 0.0;"
+	"COMMIT;";
+	sqlite3_stmt* stmt = prepare_statement(update_thumbnails, 0);
+	run_statement(stmt);
 
 	run_command("PRAGMA user_version = 3");
 }
@@ -684,23 +610,19 @@ void SQLiteDB::store_settings(const size_t video_id,
 }
 
 void SQLiteDB::read_thumbnail(const size_t video_id,
-                              const float time,
-                              format_t& format,
                               size_t& width,
                               size_t& height,
                               size_t& slices,
                               std::vector<uint8_t>& data) const
 {
-	const std::string statement = "SELECT format,width,height,slices,thumbnail FROM thumbnail WHERE video = ?1 AND ABS(time - $2) < 0.1";
-	sqlite3_stmt* stmt = prepare_statement(statement, 2);
+	const std::string statement = "SELECT width,height,slices,thumbnail FROM thumbnail WHERE video = ?1 AND ABS(time + 2.0) < 0.1";
+	sqlite3_stmt* stmt = prepare_statement(statement, 1);
 
-	if ((sqlite3_bind_int(stmt, 1, static_cast<int>(video_id)) != SQLITE_OK) ||
-	    (sqlite3_bind_double(stmt, 2, static_cast<double>(time)) != SQLITE_OK))
+	if ((sqlite3_bind_int(stmt, 1, static_cast<int>(video_id)) != SQLITE_OK))
 	{
 		throw std::runtime_error("failed binding parameter");
 	}
 
-	format = FORMAT_RGB24;
 	width = 0;
 	height = 0;
 	slices = 0;
@@ -714,13 +636,20 @@ void SQLiteDB::read_thumbnail(const size_t video_id,
 		switch (status)
 		{
 			case SQLITE_ROW:
-				format = static_cast<format_t>(sqlite3_column_int(stmt, 0));
-				width  = static_cast<size_t>(sqlite3_column_int(stmt, 1));
-				height = static_cast<size_t>(sqlite3_column_int(stmt, 2));
-				slices = static_cast<size_t>(sqlite3_column_int(stmt, 3));
-				bytes  = static_cast<size_t>(sqlite3_column_bytes(stmt, 4));
-				ptr    = static_cast<const uint8_t*>(sqlite3_column_blob(stmt, 4));
-				data.assign(ptr, ptr + bytes);
+				//format = static_cast<format_t>(sqlite3_column_int(stmt, 0));
+				width  = static_cast<size_t>(sqlite3_column_int(stmt, 0));
+				height = static_cast<size_t>(sqlite3_column_int(stmt, 1));
+				slices = static_cast<size_t>(sqlite3_column_int(stmt, 2));
+				bytes  = static_cast<size_t>(sqlite3_column_bytes(stmt, 3));
+				ptr    = static_cast<const uint8_t*>(sqlite3_column_blob(stmt, 3));
+				if (bytes > 0)
+				{
+					if (ptr == nullptr)
+					{
+						throw std::runtime_error("failed reading thumbnail blob");
+					}
+					data.assign(ptr, ptr + bytes);
+				}
 				break;
 			case SQLITE_DONE:
 				done = true;
@@ -738,8 +667,6 @@ void SQLiteDB::read_thumbnail(const size_t video_id,
 }
 
 void SQLiteDB::store_thumbnail(const size_t video_id,
-                               const float time,
-                               const format_t format,
                                const size_t width,
                                const size_t height,
                                const size_t slices,
@@ -750,16 +677,14 @@ void SQLiteDB::store_thumbnail(const size_t video_id,
 		throw std::runtime_error("thumbnails too big.");
 	}
 
-	const std::string statement = "INSERT OR REPLACE INTO thumbnail (video, time, format, width, height, slices, thumbnail) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-	sqlite3_stmt* stmt = prepare_statement(statement, 7);
+	const std::string statement = "INSERT OR REPLACE INTO thumbnail (video, time, format, width, height, slices, thumbnail) values (?1, -2.0, 0, ?2, ?3, ?4, ?5)";
+	sqlite3_stmt* stmt = prepare_statement(statement, 5);
 
 	if ((sqlite3_bind_int(stmt, 1, static_cast<int>(video_id)) != SQLITE_OK) ||
-	    (sqlite3_bind_double(stmt, 2, static_cast<double>(time)) != SQLITE_OK) ||
-	    (sqlite3_bind_int(stmt, 3, static_cast<int>(format)) != SQLITE_OK) ||
-	    (sqlite3_bind_int(stmt, 4, static_cast<int>(width)) != SQLITE_OK) ||
-	    (sqlite3_bind_int(stmt, 5, static_cast<int>(height)) != SQLITE_OK) ||
-	    (sqlite3_bind_int(stmt, 6, static_cast<int>(slices)) != SQLITE_OK) ||
-	    (sqlite3_bind_blob(stmt, 7, data.data(), static_cast<int>(data.size()), SQLITE_STATIC) != SQLITE_OK))
+	    (sqlite3_bind_int(stmt, 2, static_cast<int>(width)) != SQLITE_OK) ||
+	    (sqlite3_bind_int(stmt, 3, static_cast<int>(height)) != SQLITE_OK) ||
+	    (sqlite3_bind_int(stmt, 4, static_cast<int>(slices)) != SQLITE_OK) ||
+	    (sqlite3_bind_blob(stmt, 5, data.data(), static_cast<int>(data.size()), SQLITE_STATIC) != SQLITE_OK))
 	{
 		throw std::runtime_error("failed binding parameter");
 	}

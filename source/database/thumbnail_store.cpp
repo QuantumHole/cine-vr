@@ -79,7 +79,6 @@ static void generate_thumbnails(const std::string& video_file, size_t video_id)
 		// store the thumbnails as a single 3D volume
 		// width and height are the same as the individual thumbnails
 		// size of pixels is width * height * number of thumbnails * 3 (RGB)
-		const SQLiteDB::format_t tn_format = SQLiteDB::FORMAT_RGB24;    // uncompressed 24bit RGB values
 		Thumbnail thumbstrip;
 		for (const Thumbnail& thumbnail : thumbnails)
 		{
@@ -89,9 +88,9 @@ static void generate_thumbnails(const std::string& video_file, size_t video_id)
 			thumbstrip.pixels.insert(thumbstrip.pixels.end(), thumbnail.pixels.begin(), thumbnail.pixels.end());
 		}
 		database.store_thumbnail(
-			video_id, -2.0f, tn_format,
-			static_cast<size_t>(thumbstrip.width),
-			static_cast<size_t>(thumbstrip.height),
+			video_id,
+			thumbstrip.width,
+			thumbstrip.height,
 			thumbnails.size(),
 			thumbstrip.pixels);
 
@@ -129,14 +128,13 @@ Thumbnail ThumbnailStore::get_timeline(void) const
 
 		if (video_id)
 		{
-			SQLiteDB::format_t format = SQLiteDB::FORMAT_RGB24;
 			size_t width = 0;
 			size_t height = 0;
 			size_t slices = 0;
 			std::vector<uint8_t> data;
-			database.read_thumbnail(video_id, -2.0f, format, width, height, slices, data);
+			database.read_thumbnail(video_id, width, height, slices, data);
 
-			if ((format == SQLiteDB::FORMAT_RGB24) && (width > 0) && (height > 0) && (slices > 0) &&
+			if ((width > 0) && (height > 0) && (slices > 0) &&
 			    (width <= std::numeric_limits<size_t>::max() / 3))
 			{
 				const size_t stride = width * 3;
@@ -197,14 +195,13 @@ ThumbnailVolume ThumbnailStore::get_thumbnail_volume(void) const
 		return volume;
 	}
 
-	SQLiteDB::format_t format = SQLiteDB::FORMAT_RGB24;
 	size_t width = 0;
 	size_t height = 0;
 	size_t slices = 0;
 	std::vector<uint8_t> pixels;
-	database.read_thumbnail(video_id, -2.0, format, width, height, slices, pixels);
+	database.read_thumbnail(video_id, width, height, slices, pixels);
 
-	if ((format != SQLiteDB::FORMAT_RGB24) || (width == 0) || (height == 0) || (slices == 0) ||
+	if ((width == 0) || (height == 0) || (slices == 0) ||
 	    (pixels.size() != width * height * slices * 3))
 	{
 		return volume;
