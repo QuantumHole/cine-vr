@@ -24,7 +24,7 @@ static Thumbnail mix_frames(const Thumbnail& thumbstrip)
 	if ((thumbstrip.width <= 0) ||
 	    (thumbstrip.height <= 0) ||
 	    (thumbstrip.stride <= 0) ||
-		(thumbstrip.pixels.size() < thumbstrip.width * thumbstrip.height * 3))
+	    (thumbstrip.pixels.size() < thumbstrip.width * thumbstrip.height * 3))
 	{
 		return timeline;
 	}
@@ -54,7 +54,7 @@ static Thumbnail mix_frames(const Thumbnail& thumbstrip)
 			}
 
 			timeline.pixels[targetOffset + channel] =
-				static_cast<uint8_t>((sum + thumbstrip.width / 2) /	thumbstrip.width);
+				static_cast<uint8_t>((sum + thumbstrip.width / 2) / thumbstrip.width);
 		}
 	}
 
@@ -93,9 +93,6 @@ static void generate_thumbnails(const std::string& video_file, size_t video_id)
 			thumbstrip.height,
 			thumbnails.size(),
 			thumbstrip.pixels);
-
-		const Thumbnail timeline = mix_frames(thumbstrip);
-		std::cout << "received timeline " << timeline.width << "x" << timeline.height << " for " << video_file << std::endl;
 	}
 	catch (const std::exception& error)
 	{
@@ -138,6 +135,7 @@ Thumbnail ThumbnailStore::get_timeline(void) const
 			    (width <= std::numeric_limits<size_t>::max() / 3))
 			{
 				const size_t stride = width * 3;
+
 				if ((height <= std::numeric_limits<size_t>::max() / stride) &&
 				    (slices <= std::numeric_limits<size_t>::max() / (stride * height)) &&
 				    (data.size() == stride * height * slices))

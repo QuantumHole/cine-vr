@@ -186,9 +186,9 @@ Thumbnail ThumbnailGenerator::scale_frame(const AVFrame* frame, const int64_t ti
 	const double max_aspect = 2.0 * 21.0 / 9.0;
 	const size_t width =
 		std::max(1lu, static_cast<size_t>(std::lround(static_cast<double>(m_thumbnail_height) * std::min(max_aspect,
-		                                                                                            pixel_aspect *
-		                                                                                            static_cast<double>(frame->width) / static_cast<double>(frame->height)
-		                                                                                            ))));
+		                                                                                                 pixel_aspect *
+		                                                                                                 static_cast<double>(frame->width) / static_cast<double>(frame->height)
+		                                                                                                 ))));
 
 	std::unique_ptr<SwsContext, decltype(& sws_freeContext)> sws(
 		sws_getContext(

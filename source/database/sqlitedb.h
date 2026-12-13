@@ -53,6 +53,9 @@ class SQLiteDB
 		/** Migrates schema version 4 by creating the screen definitions table. */
 		void update_database_v5(void) const;
 
+		/** Migrates schema version 5 by removing thumbnail columns format and time. */
+		void update_database_v6(void) const;
+
 		/** Applies all required schema migrations to bring the database up to date. */
 		void update_database(void) const;
 
@@ -95,7 +98,6 @@ class SQLiteDB
 		std::string checksum_file(const std::string& path) const;
 
 	public:
-
 		/** Opens or creates the application database and applies pending schema migrations.
 		 * The database file is stored in the user's configuration directory.
 		 * @param name Application name used to form the database filename

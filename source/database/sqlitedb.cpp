@@ -198,51 +198,48 @@ void SQLiteDB::update_database_v1(void) const
 	                                    ")";
 	run_command(table_thumbnail);
 
-	const std::string index_thumbnail = "CREATE UNIQUE INDEX IF NOT EXISTS idx_thumbnail ON thumbnail (video, time)";
-	run_command(index_thumbnail);
-
 	run_command("PRAGMA user_version = 1");
 }
 
 void SQLiteDB::update_database_v2(void) const
 {
-	const std::string add_slices = "alter table thumbnail add column slices int not null default 1";
+	const std::string add_slices = "ALTER TABLE thumbnail ADD COLUMN slices INTEGER NOT NULL DEFAULT 1";
 
 	run_command(add_slices);
+
 	run_command("PRAGMA user_version = 2");
 }
 
 void SQLiteDB::update_database_v3(void) const
 {
-	const std::string update_thumbnails = ""
-	"BEGIN IMMEDIATE;"
-	"WITH merged AS ("
-	"	SELECT"
-	"		t.video,"
-	"		("
-	"			SELECT x.width FROM thumbnail AS x"
-	"			WHERE x.video = t.video AND x.time >= 0.0"
-	"			ORDER BY x.time, x.rowid LIMIT 1"
-	"		) AS width,"
-	"		("
-	"			SELECT x.height FROM thumbnail AS x"
-	"			WHERE x.video = t.video AND x.time >= 0.0"
-	"			ORDER BY x.time, x.rowid LIMIT 1"
-	"		) AS height,"
-	"		unhex(group_concat(hex(t.thumbnail), '' ORDER BY t.time, t.rowid)) AS thumbnail,"
-	"		SUM(t.slices) AS slices"
-	"	FROM thumbnail AS t"
-	"	WHERE t.time >= 0.0"
-	"	GROUP BY t.video"
-	")"
-	"INSERT OR REPLACE INTO thumbnail"
-	"	(video, time, format, width, height, slices, thumbnail)"
-	"SELECT video, -2.0, 0, width, height, slices, thumbnail"
-	"FROM merged;"
-	"DELETE FROM thumbnail"
-	"WHERE time >= 0.0;"
-	"COMMIT;";
+	const std::string update_thumbnails =
+		"WITH merged AS ("
+		"	SELECT"
+		"		t.video,"
+		"		("
+		"			SELECT x.width FROM thumbnail AS x"
+		"			WHERE x.video = t.video AND x.time >= 0.0"
+		"			ORDER BY x.time, x.rowid LIMIT 1"
+		"		) AS width,"
+		"		("
+		"			SELECT x.height FROM thumbnail AS x"
+		"			WHERE x.video = t.video AND x.time >= 0.0"
+		"			ORDER BY x.time, x.rowid LIMIT 1"
+		"		) AS height,"
+		"		unhex(group_concat(hex(t.thumbnail), '' ORDER BY t.time, t.rowid)) AS thumbnail,"
+		"		SUM(t.slices) AS slices"
+		"	FROM thumbnail AS t"
+		"	WHERE t.time >= 0.0"
+		"	GROUP BY t.video"
+		")"
+		"INSERT OR REPLACE INTO thumbnail"
+		"	(video, time, format, width, height, slices, thumbnail)"
+		"SELECT video, -2.0, 0, width, height, slices, thumbnail"
+		"FROM merged;"
+		"DELETE FROM thumbnail"
+		"WHERE time >= 0.0;";
 	sqlite3_stmt* stmt = prepare_statement(update_thumbnails, 0);
+
 	run_statement(stmt);
 
 	run_command("PRAGMA user_version = 3");
@@ -250,11 +247,13 @@ void SQLiteDB::update_database_v3(void) const
 
 void SQLiteDB::update_database_v4(void) const
 {
-	const std::string add_switch = "alter table settings add column switch_eyes bool not null default false";
-	const std::string add_mono = "alter table settings add column mono bool not null default false";
+	const std::string add_switch = "ALTER TABLE settings ADD COLUMN switch_eyes BOOLEAN NOT NULL DEFAULT FALSE";
 
 	run_command(add_switch);
+
+	const std::string add_mono = "ALTER TABLE settings ADD COLUMN mono BOOLEAN NOT NULL DEFAULT FALSE";
 	run_command(add_mono);
+
 	run_command("PRAGMA user_version = 4");
 }
 
@@ -276,6 +275,24 @@ void SQLiteDB::update_database_v5(void) const
 	run_command("PRAGMA user_version = 5");
 }
 
+void SQLiteDB::update_database_v6(void) const
+{
+	const std::string delete_timeline = "DELETE FROM thumbnail WHERE ABS(time + 1.0) < 0.1";
+
+	run_command(delete_timeline);
+
+	const std::string delete_index = "DROP INDEX IF EXISTS idx_thumbnail";
+	run_command(delete_index);
+
+	const std::string drop_format = "ALTER TABLE thumbnail DROP COLUMN format";
+	run_command(drop_format);
+
+	const std::string drop_time = "ALTER TABLE thumbnail DROP COLUMN time";
+	run_command(drop_time);
+
+	run_command("PRAGMA user_version = 6");
+}
+
 void SQLiteDB::update_database(void) const
 {
 	const size_t version = database_version();
@@ -295,6 +312,9 @@ void SQLiteDB::update_database(void) const
 		},
 		[this]() {
 			update_database_v5();
+		},
+		[this]() {
+			update_database_v6();
 		}
 	};
 
@@ -312,6 +332,7 @@ void SQLiteDB::update_database(void) const
 		{
 			if (version < i + 1)
 			{
+				std::cout << "Updating database to version " << (i + 1) << std::endl;
 				updates[i]();
 			}
 			i++;
@@ -615,7 +636,7 @@ void SQLiteDB::read_thumbnail(const size_t video_id,
                               size_t& slices,
                               std::vector<uint8_t>& data) const
 {
-	const std::string statement = "SELECT width,height,slices,thumbnail FROM thumbnail WHERE video = ?1 AND ABS(time + 2.0) < 0.1";
+	const std::string statement = "SELECT width,height,slices,thumbnail FROM thumbnail WHERE video = ?1";
 	sqlite3_stmt* stmt = prepare_statement(statement, 1);
 
 	if ((sqlite3_bind_int(stmt, 1, static_cast<int>(video_id)) != SQLITE_OK))
@@ -636,12 +657,12 @@ void SQLiteDB::read_thumbnail(const size_t video_id,
 		switch (status)
 		{
 			case SQLITE_ROW:
-				//format = static_cast<format_t>(sqlite3_column_int(stmt, 0));
 				width  = static_cast<size_t>(sqlite3_column_int(stmt, 0));
 				height = static_cast<size_t>(sqlite3_column_int(stmt, 1));
 				slices = static_cast<size_t>(sqlite3_column_int(stmt, 2));
 				bytes  = static_cast<size_t>(sqlite3_column_bytes(stmt, 3));
 				ptr    = static_cast<const uint8_t*>(sqlite3_column_blob(stmt, 3));
+
 				if (bytes > 0)
 				{
 					if (ptr == nullptr)
@@ -676,8 +697,7 @@ void SQLiteDB::store_thumbnail(const size_t video_id,
 	{
 		throw std::runtime_error("thumbnails too big.");
 	}
-
-	const std::string statement = "INSERT OR REPLACE INTO thumbnail (video, time, format, width, height, slices, thumbnail) values (?1, -2.0, 0, ?2, ?3, ?4, ?5)";
+	const std::string statement = "INSERT OR REPLACE INTO thumbnail (video, width, height, slices, thumbnail) values (?1, ?2, ?3, ?4, ?5)";
 	sqlite3_stmt* stmt = prepare_statement(statement, 5);
 
 	if ((sqlite3_bind_int(stmt, 1, static_cast<int>(video_id)) != SQLITE_OK) ||
