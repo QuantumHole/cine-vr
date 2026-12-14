@@ -56,6 +56,9 @@ class SQLiteDB
 		/** Migrates schema version 5 by removing thumbnail columns format and time. */
 		void update_database_v6(void) const;
 
+		/** Migrates schema version 6 by encoding thumbnails as JPEG streams. */
+		void update_database_v7(void) const;
+
 		/** Applies all required schema migrations to bring the database up to date. */
 		void update_database(void) const;
 
