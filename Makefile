@@ -87,10 +87,12 @@ SVG_MESH_RENDER_OBJECTS := \
 all: $(TARGET)
 
 $(BUILD_DIR)/svg_style_test: $(SVG_STYLE_TEST_OBJECTS)
-	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs libxml-2.0)
+	@echo "[$(LD)] $@"
+	@$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs libxml-2.0)
 
 $(BUILD_DIR)/svg_mesh_render: $(SVG_MESH_RENDER_OBJECTS)
-	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs glfw3 gl libpng libxml-2.0)
+	@echo "[$(LD)] $@"
+	@$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs glfw3 gl libpng libxml-2.0)
 
 $(TARGET): $(OBJECTS) $(RESOURCE_OBJECTS)
 	@echo "[$(LD)] $@"
@@ -99,6 +101,7 @@ $(TARGET): $(OBJECTS) $(RESOURCE_OBJECTS)
 $(RESOURCES_INC) $(RESOURCES_MAP_INC): $(RESOURCE_OBJECTS)
 
 $(BUILD_DIR)/%.o: % 
+	@echo "[$(OBJCOPY)] $<"
 	@mkdir -p $(dir $@)
 	@$(OBJCOPY) \
 	    -I binary \
