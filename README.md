@@ -85,3 +85,12 @@ The application has been tested in the following environments.
 
 Some useful resources for learning the topics covered in this project.
 * OpenGL Video tutorials by [Victor Gordan](https://www.youtube.com/@VictorGordan/videos)
+
+# Documentation
+
+* [Installation](INSTALLATION.md)
+* [Architecture](ARCHITECTURE.md)
+* [Development guide](DEVELOPMENT.md)
+* [Contributing](CONTRIBUTING.md)
+
+The generated source-code API documentation can be built and opened with `make doc`.

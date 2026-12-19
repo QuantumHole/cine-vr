@@ -5,6 +5,7 @@
 BUILD_DIR=build
 ANALYSIS_DIR=analysis
 SCAN_BUILD ?= $(shell command -v scan-build 2>/dev/null || { version=$$(clang -dumpversion 2>/dev/null | cut -d. -f1); command -v scan-build-$$version 2>/dev/null; })
+NPROCS ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)
 
 ifeq ($(PROJECT_ROOT),)
 	$(error PROJECT_ROOT is undefined)
@@ -221,14 +222,32 @@ clean:
 	rm -f $(TARGET)
 	rm -rf $(ANALYSIS_DIR)
 
-analyse: clean
-	cppcheck --enable=all --force --inconclusive --std=c++03 -I source source
+analyze: clean | $(ANALYSIS_DIR)
+	cppcheck \
+		--enable=all \
+		--force \
+		--inconclusive \
+		--output-file=cppcheck.log \
+		--output-format=xmlv3 \
+		--std=c++14 \
+		--platform=unix64 \
+		-j $(NPROCS) \
+		--cppcheck-build-dir=$(ANALYSIS_DIR) \
+		--suppress='*:/usr/include/*' \
+		--suppress='*:/usr/local/include/*' \
+		--suppress=missingIncludeSystem \
+		$(INCLUDES) \
+		source
 
 all-defines:
 	@echo | $(CXX) -dM -E -x c++ $(CXXFLAGS) - | sort
 
 all-warnings:
 	$(CXX) $(CXXFLAGS) -Q --help=warnings
+
+$(ANALYSIS_DIR):
+	@echo [dir] $@
+	@mkdir -p $@
 
 $(BUILD_DIR):
 	@echo [dir] $@
