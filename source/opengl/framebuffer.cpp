@@ -41,10 +41,10 @@ void Framebuffer::remove(void)
 	}
 }
 
-void Framebuffer::init(const glm::uvec2& size)
+void Framebuffer::init(const glm::uvec2& pixels)
 {
 	remove();
-	m_size = size;
+	m_size = pixels;
 	glGenFramebuffers(1, &m_framebuffer_id);
 	glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer_id);
 

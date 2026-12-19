@@ -45,7 +45,7 @@ EnumIterator<C, beginVal, endVal> EnumIterator<C, beginVal, endVal>::end()
 }
 
 template <typename C, C beginVal, C endVal>
-bool EnumIterator<C, beginVal, endVal>::operator!=(const EnumIterator& i)
+bool EnumIterator<C, beginVal, endVal>::operator!=(const EnumIterator& i) const
 {
 	return val != i.val;
 }

@@ -56,9 +56,9 @@ static size_t unittest_num_fails(void)
 {
 	size_t fails = 0;
 
-	for (size_t i = 0; i < unittest_info.size(); i++)
+	for (const unittest_info_t& info : unittest_info)
 	{
-		if (!unittest_info[i].status)
+		if (!info.status)
 		{
 			fails++;
 		}
@@ -78,7 +78,7 @@ int unittest_finish(void)
 
 	if (fails)
 	{
-		for (size_t i = 0; i < unittest_info.size(); i++)
+		for (const unittest_info_t& info : unittest_info)
 		{
 			unittest_print(unittest_info[i]);
 		}

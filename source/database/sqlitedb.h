@@ -129,11 +129,11 @@ class SQLiteDB
 		                  const float& cursor_size) const;
 
 		/** Reads the stored duration for a video identified by its filename or content hash.
-		 * @param name Filename of the video to look up
+		 * @param filename Filename of the video to look up
 		 * @param duration Receives the stored duration, or 0 when no record is found
 		 * @return Matching video ID, or 0 if no record matches
 		 */
-		size_t read_video(const std::string& name,
+		size_t read_video(const std::string& filename,
 		                  float& duration) const;
 
 		/** Inserts or updates a video's filename, content hash, and duration.

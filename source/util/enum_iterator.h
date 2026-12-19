@@ -57,7 +57,7 @@ class EnumIterator
 		 * @param i Iterator to compare with
 		 * @return True when the iterators refer to different positions
 		 */
-		bool operator!=(const EnumIterator& i);
+		bool operator!=(const EnumIterator& i) const;
 };
 
 #endif

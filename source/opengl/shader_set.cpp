@@ -18,7 +18,8 @@
 #include "util/resource_manager.h"
 
 ShaderSet::ShaderSet(void) :
-	m_program_id(0)
+	m_program_id(0),
+	m_glsl_version(0.0f)
 {
 }
 
@@ -230,11 +231,9 @@ size_t ShaderSet::load_shaders(const std::string& file_vertex, const std::string
 		throw std::runtime_error("program already in use");
 	}
 
-	const float version = get_glsl_version();
+	m_glsl_version = get_glsl_version();
 
-	std::cout << "GLSL version: " << version << std::endl;
-
-	if (version < 3.3f)
+	if (m_glsl_version < 3.3f)
 	{
 		std::cout << "GLSL version not supported" << std::endl;
 		// throw std::runtime_error("GLSL version not supported");
@@ -348,11 +347,9 @@ size_t ShaderSet::load_compute_shader(const std::string& file_compute)
 		throw std::runtime_error("program already in use");
 	}
 
-	const float version = get_glsl_version();
+	m_glsl_version = get_glsl_version();
 
-	std::cout << "GLSL version: " << version << std::endl;
-
-	if (version < 3.3f)
+	if (m_glsl_version < 3.3f)
 	{
 		std::cout << "GLSL version not supported" << std::endl;
 		// throw std::runtime_error("GLSL version not supported");

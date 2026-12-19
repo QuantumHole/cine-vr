@@ -66,7 +66,7 @@ bool GLContext::valid(void) const
 	return m_window != nullptr;
 }
 
-void* GLContext::get_proc_address(void* context __attribute__((unused)), const char* name)
+void* GLContext::get_proc_address(const void* context __attribute__((unused)), const char* name)
 {
 	return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }

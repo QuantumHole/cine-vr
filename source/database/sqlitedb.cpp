@@ -168,7 +168,7 @@ static std::vector<uint8_t> decompressJpegStack(
 SQLiteDB::SQLiteDB(const std::string& name) :
 	m_db(nullptr)
 {
-	struct passwd* pw = getpwuid(getuid());
+	const struct passwd* pw = getpwuid(getuid());
 	const std::string home_dir = pw->pw_dir;
 	const std::string db_file = home_dir + "/.config/" + name + ".sqlite";
 

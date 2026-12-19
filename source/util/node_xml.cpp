@@ -107,13 +107,13 @@ const std::vector<NodeXML>& NodeXML::children(void) const
 	return m_children;
 }
 
-void NodeXML::parse(const std::string& content)
+void NodeXML::parse(const std::string& text)
 {
-	if (content.size() > static_cast<size_t>(INT_MAX))
+	if (text.size() > static_cast<size_t>(INT_MAX))
 	{
 		throw std::runtime_error("XML document is too large");
 	}
-	xmlDocPtr document = xmlReadMemory(content.data(), static_cast<int>(content.size()), NULL, NULL,
+	xmlDocPtr document = xmlReadMemory(text.data(), static_cast<int>(text.size()), NULL, NULL,
 	                                   XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
 
 	if (document == NULL)

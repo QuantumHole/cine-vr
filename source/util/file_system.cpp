@@ -118,7 +118,7 @@ std::set<std::string> FileSystem::select_files(const std::string& dir, const boo
 	}
 
 	/* loop over all the files and directories within directory */
-	for (struct dirent* ent = readdir(direct); ent; ent = readdir(direct))
+	for (const struct dirent* ent = readdir(direct); ent; ent = readdir(direct))
 	{
 		const std::string en = ent->d_name;
 		const std::string name = dir + directory_separator + en;

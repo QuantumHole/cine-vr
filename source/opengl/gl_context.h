@@ -61,7 +61,7 @@ class GLContext
 		 * @param name Name of the OpenGL function to resolve
 		 * @return Function address, or null if unavailable
 		 */
-		static void* get_proc_address(void* context, const char* name);
+		static void* get_proc_address(const void* context, const char* name);
 };
 
 #endif
