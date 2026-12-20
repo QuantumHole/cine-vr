@@ -9,11 +9,6 @@
 #include "opengl/shape_data.h"
 #include "opengl/texture.h"
 #include "opengl/shader_set.h"
-#include <cstddef>
-#include <map>
-#include <memory>
-#include <string>
-#include <vector>
 
 class GLContext;
 
@@ -37,23 +32,25 @@ class RenderManager
 		}
 		renderable_t;
 
-		std::vector<std::unique_ptr<ShapeSet> > m_shapes; ///< Shape sets owned by the manager.
-		std::map<size_t, std::unique_ptr<Texture> > m_textures; ///< Textures indexed by manager identifiers.
+		std::vector<std::unique_ptr<ShapeSet> > m_shapes;        ///< Shape sets owned by the manager.
+		std::map<size_t, std::unique_ptr<Texture> > m_textures;  ///< Textures indexed by manager identifiers.
 		std::map<size_t, std::unique_ptr<ShaderSet> > m_shaders; ///< Shader sets indexed by manager identifiers.
-		std::vector<renderable_t> m_renderables; ///< Renderable handles and their draw configuration.
-		size_t m_next_texture_id; ///< Next manager texture identifier to allocate.
+		std::vector<renderable_t> m_renderables;                 ///< Renderable handles and their draw configuration.
+		size_t m_next_texture_id;                                ///< Next manager texture identifier to allocate.
 
 		/** Singleton instance, or null before initialization. */
 		static RenderManager* m_instance;
 
 		/** Constructs the singleton render manager. */
 		explicit RenderManager(void);
+
 		/** Draws a renderable with a transform and opacity.
 		 * @param id Renderable identifier
 		 * @param transform Transform applied to the renderable
 		 * @param opacity Opacity multiplier
 		 */
 		void draw_renderable(const size_t id, const glm::mat4& transform, const float opacity) const;
+
 		/** Checks whether a renderable is referenced by any group.
 		 * @param id Renderable identifier to check
 		 * @return True if a group references the renderable
@@ -65,7 +62,7 @@ class RenderManager
 		 * @return reference to the single instance.
 		 */
 		static RenderManager& instance(void);
-		/** release the singleton and its GPU resources using the owning context. */
+
 		/** Releases the singleton and its GPU resources using the owning context.
 		 * @param context OpenGL context that must be current while resources are released
 		 */
@@ -249,10 +246,12 @@ class RenderManager
 
 		/** Draws all active renderables. */
 		void draw(void) const;
+
 		/** Draws one renderable with its configured transform.
 		 * @param id Renderable identifier
 		 */
 		void draw(const size_t id) const;
+
 		/** Draws one renderable using an additional transform and opacity.
 		 * @param id Renderable identifier
 		 * @param transform Additional transform matrix

@@ -7,7 +7,6 @@
 
 #include "opengl/shape_data.h"
 #include <string>
-#include <vector>
 
 /** Converts an SVG document into shape data suitable for rendering. */
 class GraphicsSVG
@@ -21,8 +20,10 @@ class GraphicsSVG
 		 * @param file_name Path to the SVG document
 		 */
 		explicit GraphicsSVG(const std::string& file_name);
+
 		/** Releases resources owned by the converted shapes. */
 		~GraphicsSVG(void);
+
 		/** Appends shape geometry to the converted SVG data.
 		 * @param vertices Vertices used by the shape
 		 * @param indices Indices defining the shape's primitives
@@ -31,6 +32,7 @@ class GraphicsSVG
 		void add(const std::vector<Vertex>& vertices,
 		         const std::vector<GLuint>& indices,
 		         const GLenum type);
+
 		/** Returns the converted shape data.
 		 * @return Constant reference to the stored shapes
 		 */

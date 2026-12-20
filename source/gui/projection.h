@@ -5,10 +5,8 @@
 #ifndef PROJECTION_H
 #define PROJECTION_H
 
-#include <vector>
-#include <glm/glm.hpp>
-#include <glm/gtc/type_ptr.hpp>
 #include "opengl/vertex.h"
+#include <vector>
 
 /** Stores projection settings and generates geometry for video display surfaces.
  *

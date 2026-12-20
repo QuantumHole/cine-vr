@@ -5,7 +5,6 @@
 #ifndef ANSI_STRING_H
 #define ANSI_STRING_H
 
-#include <map>
 #include <string>
 
 /** Represents a string with ANSI escape sequences for terminal formatting. */

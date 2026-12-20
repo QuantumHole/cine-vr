@@ -11,6 +11,10 @@
 #include <string>
 #include <thread>
 
+extern "C" {
+#include <libswscale/swscale.h>
+}
+
 static std::string ffmpegError(int error)
 {
 	char buffer[AV_ERROR_MAX_STRING_SIZE];

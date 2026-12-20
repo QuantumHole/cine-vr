@@ -7,6 +7,7 @@
 #include <fstream>
 #include <unistd.h>
 #include <iostream>
+#include <string.h>
 
 // Convert OpenVR matrix to glm
 static glm::mat4 ConvertSteamVRMatrixToGLMMat(const vr::HmdMatrix34_t& matPose)

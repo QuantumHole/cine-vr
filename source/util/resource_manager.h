@@ -5,7 +5,6 @@
 #ifndef RESOURCES_H
 #define RESOURCES_H
 
-#include <cstddef>
 #include <map>
 #include <string>
 #include <vector>
@@ -20,6 +19,7 @@ class ResourceManager
 
 		/** Initializes an empty resource manager. */
 		ResourceManager(void);
+
 		/** Adds a resource from a linker-provided byte range.
 		 * @param name Resource name
 		 * @param start Pointer to the first resource byte
@@ -32,11 +32,13 @@ class ResourceManager
 		 * @param other Resource manager that would otherwise be copied
 		 */
 		ResourceManager(const ResourceManager& other) = delete;
+
 		/** Copy assignment is disabled for this singleton.
 		 * @param other Resource manager whose state would otherwise be assigned
 		 * @return Reference to this manager (assignment is unavailable)
 		 */
 		ResourceManager& operator=(const ResourceManager& other) = delete;
+
 		/** Releases the singleton's embedded resource storage. */
 		~ResourceManager(void);
 
@@ -44,6 +46,7 @@ class ResourceManager
 		 * @return Constant reference to the resource manager
 		 */
 		static const ResourceManager& instance(void);
+
 		/** Returns the bytes for a named embedded resource.
 		 * @param name Resource name
 		 * @return Constant reference to the resource byte vector

@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "projection.h"
+
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
-#include "projection.h"
+#include <glm/gtc/type_ptr.hpp>
 
 static const glm::vec4 color_none(0.0f, 0.0f, 0.0f, 0.0f);
 static const float radius = 10.0f;      // minimum distance to screen

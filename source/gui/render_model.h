@@ -5,9 +5,6 @@
 #ifndef RENDER_MODEL_H
 #define RENDER_MODEL_H
 
-#include <string>
-#include <openvr/openvr.h>
-#include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include "opengl/shape.h"
 #include "opengl/texture.h"
@@ -24,15 +21,18 @@ class RenderModel
 	public:
 		/** Constructs an empty render model. */
 		RenderModel(void);
+
 		/** Copies the geometry, texture, and transform from another model.
 		 * @param rm Model to copy
 		 */
 		RenderModel(const RenderModel& rm);
+
 		/** Assigns another model's geometry, texture, and transform.
 		 * @param rm Model to assign from
 		 * @return Reference to this model
 		 */
 		RenderModel& operator=(const RenderModel& rm);
+
 		/** Releases model geometry and texture resources. */
 		~RenderModel(void);
 
@@ -40,8 +40,10 @@ class RenderModel
 		 * @param name OpenVR render-model name
 		 */
 		void init_openvr_model(const std::string& name);
+
 		/** Releases the currently loaded model resources. */
 		void cleanup(void);
+
 		/** Draws the model using its current transform. */
 		void draw(void) const;
 
@@ -49,6 +51,7 @@ class RenderModel
 		 * @param matrix World transform matrix
 		 */
 		void set_transform(const glm::mat4& matrix);
+
 		/** Sets the model transform from position and orientation.
 		 * @param position Position in world coordinates
 		 * @param rotation Orientation quaternion

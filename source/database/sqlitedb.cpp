@@ -4,23 +4,15 @@
 
 #include "sqlitedb.h"
 
-#include <unistd.h>
-#include <sys/types.h>
-#include <pwd.h>
 #include <iostream>
-#include <sstream>
 #include <iomanip>
 #include <fstream>
-#include <set>
-#include <algorithm>
-#include <functional>
+#include <stdexcept>
+
+#include <unistd.h>
+#include <pwd.h>
 #include <openssl/sha.h>
 #include <glm/gtc/type_ptr.hpp>
-#include <cstdio>
-#include <cstdint>
-#include <limits>
-#include <stdexcept>
-#include <vector>
 #include <jpeglib.h>
 
 static constexpr size_t jpeg_segment_height = 256 * 128;
@@ -448,8 +440,8 @@ void SQLiteDB::update_database_v6(void) const
 
 void SQLiteDB::update_database_v7(void) const
 {
-	const std::string selectSql = "SELECT rowid, width, height, slices, thumbnail FROM thumbnail";
-	const std::string updateSql = "UPDATE thumbnail SET thumbnail = ?1 WHERE rowid = ?2";
+	const std::string selectSql = "SELECT video, width, height, slices, thumbnail FROM thumbnail";
+	const std::string updateSql = "UPDATE thumbnail SET thumbnail = ?1 WHERE video = ?2";
 	sqlite3_stmt* selectStmt = prepare_statement(selectSql, 0);
 	sqlite3_stmt* updateStmt = prepare_statement(updateSql, 2);
 	bool done = false;
@@ -461,7 +453,7 @@ void SQLiteDB::update_database_v7(void) const
 		{
 			case SQLITE_ROW:
 			{
-				const sqlite3_int64 rowid = sqlite3_column_int64(selectStmt, 0);
+				const sqlite3_int64 video = sqlite3_column_int64(selectStmt, 0);
 				const size_t width = static_cast<size_t>(sqlite3_column_int(selectStmt, 1));
 				const size_t height = static_cast<size_t>(sqlite3_column_int(selectStmt, 2));
 				const size_t slices = static_cast<size_t>(sqlite3_column_int(selectStmt, 3));
@@ -474,7 +466,7 @@ void SQLiteDB::update_database_v7(void) const
 					throw std::runtime_error("Invalid raw thumbnail during database migration");
 				}
 
-				std::cout << "Compressing thumbnail for rowid " << rowid << " (" << width << "x" << height << "x" << slices << ")" << std::endl;
+				std::cout << "Compressing thumbnail for video ID " << video << " (" << width << "x" << height << "x" << slices << ")" << std::endl;
 				const std::vector<uint8_t> raw(blob, blob + byteSize);
 				const std::vector<uint8_t> encoded = compressJpegStack(raw, width, height * slices);
 
@@ -487,7 +479,7 @@ void SQLiteDB::update_database_v7(void) const
 				sqlite3_clear_bindings(updateStmt);
 
 				if ((sqlite3_bind_blob(updateStmt, 1, encoded.data(), static_cast<int>(encoded.size()), SQLITE_TRANSIENT) != SQLITE_OK) ||
-				    (sqlite3_bind_int64(updateStmt, 2, rowid) != SQLITE_OK) ||
+				    (sqlite3_bind_int64(updateStmt, 2, video) != SQLITE_OK) ||
 				    (sqlite3_step(updateStmt) != SQLITE_DONE))
 				{
 					throw std::runtime_error(sqlite3_errmsg(m_db));

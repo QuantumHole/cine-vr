@@ -6,7 +6,6 @@
 #include "gui/svg_document.h"
 #include "util/node_xml.h"
 #include <iostream>
-#include <stdexcept>
 
 static void expect_property(const std::map<std::string, std::string>& properties,
                             const std::string& name,

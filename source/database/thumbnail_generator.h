@@ -5,14 +5,12 @@
 #ifndef THUMBNAIL_GENERATOR_H
 #define THUMBNAIL_GENERATOR_H
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
 extern "C" {
 #include <libavformat/avformat.h>
 #include <libavcodec/avcodec.h>
-#include <libswscale/swscale.h>
 }
 
 /** Video frame converted to the pixel format used by the thumbnail pipeline. */
@@ -47,30 +45,43 @@ class ThumbnailGenerator
 	private:
 		/** Fixed height used for every generated thumbnail, in pixels. */
 		const size_t m_thumbnail_height;
+
 		/** Path of the video file being decoded. */
 		const std::string m_file_path;
+
 		/** Video duration in FFmpeg time-base units (microseconds). */
 		int64_t m_duration;
+
 		/** Interval between generated thumbnails, in microseconds. */
 		int64_t m_stepsize;
+
 		/** Thumbnails accumulated during decoding. */
 		std::vector<Thumbnail> m_thumbnails;
+
 		/** Presentation timestamp of the beginning of the selected stream. */
 		int64_t m_start_pts;
+
 		/** FFmpeg demuxer context opened for the video file. */
 		AVFormatContext* m_file_format;
+
 		/** Alias of the demuxer context used for video-stream operations. */
 		AVFormatContext* m_stream_format;
+
 		/** Presentation timestamp at which the next thumbnail should be sampled, in microseconds from stream start. */
 		int64_t m_next_thumbnail_pts;
+
 		/** FFmpeg packet buffer used to read encoded stream data. */
 		AVPacket* m_packet;
+
 		/** Index of the selected video stream in the demuxer context. */
 		int m_video_stream_index;
+
 		/** Selected video stream metadata. */
 		AVStream* m_stream;
+
 		/** FFmpeg decoder context for the selected video stream. */
 		AVCodecContext* m_codec;
+
 		/** FFmpeg frame buffer for decoded video frames. */
 		AVFrame* m_frame;
 

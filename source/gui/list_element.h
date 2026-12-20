@@ -6,8 +6,6 @@
 #define LIST_ELEMENT_H
 
 #include "database/thumbnail_generator.h"
-#include <stddef.h>
-#include <string>
 
 /** Creates renderable text and thumbnail elements for user-interface lists. */
 class ListElement
@@ -25,12 +23,14 @@ class ListElement
 		 * @return Renderable identifier for the created label
 		 */
 		size_t create_thumbnail_label(const std::string& text, const bool align_right, const bool top_half) const;
+
 		/** Creates a text element with the requested indentation.
 		 * @param text Text to render
 		 * @param indent_level Number of indentation levels
 		 * @return Renderable identifier for the created text element
 		 */
 		size_t create_text_element(const std::string& text, const size_t indent_level) const;
+
 		/** Creates a list row with optional thumbnail background and duration label.
 		 * @param text Primary text shown in the row
 		 * @param indent_level Number of indentation levels

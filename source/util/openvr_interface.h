@@ -11,8 +11,6 @@
 // #define GLM_FORCE_RADIANS
 // #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
 #include <set>
 #include <vector>
 #include <map>
@@ -74,53 +72,65 @@ class OpenVRInterface
 
 		/** Constructs an uninitialized OpenVR interface wrapper. */
 		OpenVRInterface(void);
+
 		/** Shuts down OpenVR if it was initialized. */
 		~OpenVRInterface(void);
 
 		/** Initializes OpenVR system, input, and compositor interfaces. */
 		void init(void);
+
 		/** Shuts down OpenVR and clears interface state. */
 		void shutdown(void);
+
 		/** Returns the recommended render-target dimensions.
 		 * @return Recommended width and height in pixels
 		 */
 		glm::uvec2 render_target_size(void) const;
+
 		/** Reads the latest tracked-device poses from the compositor. */
 		void read_poses(void);
+
 		/** Returns the currently connected tracked devices.
 		 * @return Set of tracked-device indices
 		 */
 		std::set<vr::TrackedDeviceIndex_t> devices(void) const;
+
 		/** Returns the display name for a tracked device.
 		 * @param device Tracked-device index
 		 * @return Device name, or an empty string when unavailable
 		 */
 		std::string name(const vr::TrackedDeviceIndex_t device) const;
+
 		/** Returns the projection matrix for one eye.
 		 * @param eye HMD eye
 		 * @return Eye projection matrix
 		 */
 		glm::mat4 projection(const vr::Hmd_Eye eye) const;
+
 		/** Returns the view matrix for one eye.
 		 * @param eye HMD eye
 		 * @return Eye view matrix
 		 */
 		glm::mat4 view(const vr::Hmd_Eye eye) const;
+
 		/** Returns the latest pose for a tracked device.
 		 * @param device Tracked-device index
 		 * @return Device pose matrix
 		 */
 		glm::mat4 pose(const vr::TrackedDeviceIndex_t device) const;
+
 		/** Returns the latest controller state for a tracked device.
 		 * @param device Tracked-device index
 		 * @return OpenVR controller state
 		 */
 		vr::VRControllerState_t controller_state(const vr::TrackedDeviceIndex_t device) const;
+
 		/** Returns the class of a tracked device.
 		 * @param device Tracked-device index
 		 * @return OpenVR tracked-device class
 		 */
 		vr::ETrackedDeviceClass device_class(const vr::TrackedDeviceIndex_t device) const;
+
 		/** Submits a rendered eye texture to the OpenVR compositor.
 		 * @param eye Eye associated with the texture
 		 * @param texture_id OpenGL texture identifier
@@ -132,48 +142,54 @@ class OpenVRInterface
 
 		/** Updates action state and current input data. */
 		void update(void) const;
+
 		/** Queries whether an action is active, optionally applying debounce.
 		 * @param action Input action to query
 		 * @param debounce Whether repeated activation should be suppressed
 		 * @return True when the action is active
 		 */
 		bool getButtonAction(const input_action_t action, const bool debounce = true) const;
+
 		/** Returns the current position/value associated with an action.
 		 * @param action Input action to query
 		 * @return Action position or analog value as a vector
 		 */
 		glm::vec3 getButtonPosition(const input_action_t action) const;
+
 		/** Triggers haptic feedback for the requested controller.
 		 * @param input Left- or right-controller haptic action
 		 */
 		void haptic(const input_action_t input) const;
+
 		/** Returns the battery charge for a tracked device.
 		 * @param device Tracked-device index
 		 * @return Battery charge fraction, or a negative value if unavailable
 		 */
 		float battery(const vr::TrackedDeviceIndex_t device) const;
+
 		/** Reads and returns the latest application input snapshot.
 		 * @return Constant reference to the current input state
 		 */
 		const input_state_t& read_input(void);
 
 	private:
-		const float m_clip_near; ///< Near clipping distance used for eye projections.
-		const float m_clip_far; ///< Far clipping distance used for eye projections.
-		input_state_t m_input_state; ///< Latest decoded application input state.
+		const float m_clip_near;                      ///< Near clipping distance used for eye projections.
+		const float m_clip_far;                       ///< Far clipping distance used for eye projections.
+		input_state_t m_input_state;                  ///< Latest decoded application input state.
 		std::vector<vr::TrackedDevicePose_t> m_poses; ///< Latest tracked-device poses.
-		vr::VRActionSetHandle_t m_actionset; ///< OpenVR action-set handle.
+		vr::VRActionSetHandle_t m_actionset;          ///< OpenVR action-set handle.
 		std::map<input_action_t, vr::VRInputValueHandle_t> m_input_handle; ///< OpenVR handles indexed by action.
 
-		vr::IVRSystem* m_system; ///< OpenVR system interface.
-		vr::IVRInput* m_input; ///< OpenVR input interface.
-		vr::IVRCompositor* m_compositor; ///< OpenVR compositor interface.
-		bool m_initialized; ///< Whether OpenVR initialization succeeded.
+		vr::IVRSystem* m_system;                      ///< OpenVR system interface.
+		vr::IVRInput* m_input;                        ///< OpenVR input interface.
+		vr::IVRCompositor* m_compositor;              ///< OpenVR compositor interface.
+		bool m_initialized;                           ///< Whether OpenVR initialization succeeded.
 
 		/** Copy construction is disabled because the wrapper owns OpenVR state.
 		 * @param other Interface whose state would otherwise be copied
 		 */
 		OpenVRInterface(const OpenVRInterface& other);
+
 		/** Copy assignment is disabled because the wrapper owns OpenVR state.
 		 * @param other Interface whose state would otherwise be assigned
 		 * @return Copy of the supplied interface (assignment is unavailable)

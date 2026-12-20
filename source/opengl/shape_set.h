@@ -5,10 +5,8 @@
 #ifndef SHAPE_SET_H
 #define SHAPE_SET_H
 
-#include <vector>
-#include <memory>
-#include <glm/glm.hpp>
 #include "opengl/shape.h"
+#include <memory>
 
 /** Owns an ordered collection of shapes that share a transform or draw pass. */
 class ShapeSet
@@ -20,6 +18,7 @@ class ShapeSet
 	public:
 		/** Constructs an empty shape set. */
 		explicit ShapeSet(void);
+
 		/** Releases all shapes owned by the set. */
 		virtual ~ShapeSet(void);
 
@@ -34,18 +33,22 @@ class ShapeSet
 		           const std::vector<GLuint>& indices,
 		           const GLenum type = GL_TRIANGLES,
 		           const size_t instances = 1);
+
 		/** Removes all shapes from the set. */
 		void clear(void);
+
 		/** Applies a transform to every shape in the set.
 		 * @param pose Transform matrix to apply
 		 */
 		void set_transform(const glm::mat4& pose);
+
 		/** Applies a transform to one shape instance.
 		 * @param index Index of the shape in this set
 		 * @param pose Transform matrix to apply
 		 * @param instance Instance index within the shape
 		 */
 		void set_transform(const size_t index, const glm::mat4& pose, const size_t instance = 0);
+
 		/** Draws all shapes in the set in insertion order. */
 		void draw(void) const;
 };
