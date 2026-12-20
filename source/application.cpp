@@ -724,7 +724,7 @@ int Application::run(void)
 				const glm::quat rotx(cx, 0.0f, sx, 0.0f);
 				const glm::quat roty(cy, -sy, 0.0f, 0.0f);
 
-				m_hmd_reference_rot = rotx * m_hmd_reference_rot * roty;
+				m_hmd_reference_rot = rotx * m_hmd_reference_rot * roty;   // flat graphics remain upright
 			}
 		}
 
