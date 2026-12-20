@@ -188,6 +188,7 @@ std::pair<std::vector<Vertex>, std::vector<GLuint> > Projection::setup_projectio
 	const float height = m_angle * radius / aspect;
 
 	std::vector<Vertex> vertdata;
+
 	for (size_t column = 0; column <= m_details; column++)
 	{
 		const float t = (static_cast<float>(column) / static_cast<float>(m_details));
@@ -222,6 +223,7 @@ std::pair<std::vector<Vertex>, std::vector<GLuint> > Projection::setup_projectio
 std::pair<std::vector<Vertex>, std::vector<GLuint> > Projection::setup_projection_sphere(void) const
 {
 	std::vector<Vertex> vertdata;
+
 	for (size_t column = 0; column <= m_details; column++)
 	{
 		for (size_t row = 0; row <= m_details; row++)
@@ -267,6 +269,7 @@ std::pair<std::vector<Vertex>, std::vector<GLuint> > Projection::setup_projectio
 
 	// define vertices for fisheye projection
 	std::vector<Vertex> vertdata;
+
 	for (size_t column = 0; column <= m_details; column++)
 	{
 		for (size_t row = 0; row <= m_details; row++)

@@ -80,7 +80,7 @@ int unittest_finish(void)
 	{
 		for (const unittest_info_t& info : unittest_info)
 		{
-			unittest_print(unittest_info[i]);
+			unittest_print(info);
 		}
 
 		std::cout

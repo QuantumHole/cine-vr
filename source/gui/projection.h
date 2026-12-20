@@ -15,7 +15,7 @@
  * @par Projection options
  * | Projection | Tiling | Angle | Zoom | Stretch | HMD behavior |
  * | --- | --- | --- | --- | --- | --- |
- * | FLAT | MONO, LEFT_RIGHT, TOP_BOTTOM | - | Screen distance | Fix aspect ratio | Free movement |
+ * | FLAT | MONO, LEFT_RIGHT, TOP_BOTTOM | horizontal viewing angle | Screen distance | Fix aspect ratio | Free movement |
  * | CYLINDER | MONO, LEFT_RIGHT, TOP_BOTTOM | Cylinder section | Screen distance | Fix aspect ratio | Free movement |
  * | SPHERE | MONO, LEFT_RIGHT, TOP_BOTTOM | Longitude section of sphere | Screen distance | - | Geometry follows HMD |
  * | FISHEYE | MONO, LEFT_RIGHT, TOP_BOTTOM | Longitude section of sphere | Screen distance | - | Geometry follows HMD |

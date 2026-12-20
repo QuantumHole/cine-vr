@@ -44,6 +44,7 @@ static std::vector<uint8_t> compressJpegStack(
 	const size_t height)
 {
 	const size_t expectedSize = thumbnailByteSize(width, height, 1);
+
 	if ((rgb.size() != expectedSize) || (width > jpeg_segment_height))
 	{
 		throw std::runtime_error("Invalid thumbnail data for JPEG encoding");
@@ -104,6 +105,7 @@ static std::vector<uint8_t> decompressJpegStack(
 {
 	std::vector<uint8_t> rgb(thumbnailByteSize(width, height, 1));
 	size_t offset = 0;
+
 	for (size_t rowOffset = 0; rowOffset < height; rowOffset += jpeg_segment_height)
 	{
 		if (encoded.size() - offset < 4)
@@ -117,6 +119,7 @@ static std::vector<uint8_t> decompressJpegStack(
 			(static_cast<uint32_t>(encoded[offset + 2]) << 8) |
 			static_cast<uint32_t>(encoded[offset + 3]);
 		offset += 4;
+
 		if ((segmentSize == 0) || (static_cast<size_t>(segmentSize) > encoded.size() - offset))
 		{
 			throw std::runtime_error("Invalid JPEG thumbnail segment length");
@@ -129,6 +132,7 @@ static std::vector<uint8_t> decompressJpegStack(
 		jpeg_mem_src(&decompressor,
 		             const_cast<unsigned char*>(encoded.data() + offset),
 		             static_cast<unsigned long>(segmentSize));
+
 		if (jpeg_read_header(&decompressor, TRUE) != JPEG_HEADER_OK)
 		{
 			jpeg_destroy_decompress(&decompressor);
@@ -138,6 +142,7 @@ static std::vector<uint8_t> decompressJpegStack(
 		const size_t segmentHeight = std::min(jpeg_segment_height, height - rowOffset);
 		decompressor.out_color_space = JCS_RGB;
 		jpeg_start_decompress(&decompressor);
+
 		if ((decompressor.output_width != width) ||
 		    (decompressor.output_height != segmentHeight) ||
 		    (decompressor.output_components != 3))
@@ -463,6 +468,7 @@ void SQLiteDB::update_database_v7(void) const
 				const size_t byteSize = thumbnailByteSize(width, height, slices);
 				const int blobSize = sqlite3_column_bytes(selectStmt, 4);
 				const uint8_t* blob = static_cast<const uint8_t*>(sqlite3_column_blob(selectStmt, 4));
+
 				if ((blobSize <= 0) || (blob == nullptr) || (static_cast<size_t>(blobSize) != byteSize))
 				{
 					throw std::runtime_error("Invalid raw thumbnail during database migration");
@@ -471,6 +477,7 @@ void SQLiteDB::update_database_v7(void) const
 				std::cout << "Compressing thumbnail for rowid " << rowid << " (" << width << "x" << height << "x" << slices << ")" << std::endl;
 				const std::vector<uint8_t> raw(blob, blob + byteSize);
 				const std::vector<uint8_t> encoded = compressJpegStack(raw, width, height * slices);
+
 				if (encoded.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
 				{
 					throw std::runtime_error("Compressed thumbnail is too large for SQLite");
@@ -478,6 +485,7 @@ void SQLiteDB::update_database_v7(void) const
 
 				sqlite3_reset(updateStmt);
 				sqlite3_clear_bindings(updateStmt);
+
 				if ((sqlite3_bind_blob(updateStmt, 1, encoded.data(), static_cast<int>(encoded.size()), SQLITE_TRANSIENT) != SQLITE_OK) ||
 				    (sqlite3_bind_int64(updateStmt, 2, rowid) != SQLITE_OK) ||
 				    (sqlite3_step(updateStmt) != SQLITE_DONE))
@@ -485,7 +493,7 @@ void SQLiteDB::update_database_v7(void) const
 					throw std::runtime_error(sqlite3_errmsg(m_db));
 				}
 			}
-				break;
+			break;
 
 			case SQLITE_DONE:
 				done = true;
@@ -913,11 +921,13 @@ void SQLiteDB::store_thumbnail(const size_t video_id,
 		throw std::runtime_error("thumbnails too big.");
 	}
 	const size_t expectedSize = thumbnailByteSize(width, height, slices);
+
 	if (data.size() != expectedSize)
 	{
 		throw std::runtime_error("Invalid thumbnail pixel data size");
 	}
 	const std::vector<uint8_t> encoded = compressJpegStack(data, width, height * slices);
+
 	if (encoded.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
 	{
 		throw std::runtime_error("Compressed thumbnail is too large for SQLite");
