@@ -14,8 +14,9 @@
 class ResourceManager
 {
 	private:
-		static ResourceManager* m_instance; ///< Singleton instance, or null before initialization.
+		static ResourceManager* m_instance;                       ///< Singleton instance, or null before initialization.
 		std::map<std::string, std::vector<uint8_t> > m_resources; ///< Embedded resource data indexed by name.
+		std::string m_temp_output_path;                           ///< path to a temporary directory for file storage.
 
 		/** Initializes an empty resource manager. */
 		ResourceManager(void);
@@ -52,6 +53,12 @@ class ResourceManager
 		 * @return Constant reference to the resource byte vector
 		 */
 		const std::vector<uint8_t>& get(const std::string& name) const;
+
+		/** writes a resource file into a temporary directory and returns its abolute path.
+		 * @param resource_name name of the resource file.
+		 * @return absolute path of the temporary file.
+		 */
+		std::string write_resource_file(const std::string& resource_name) const;
 };
 
 #endif

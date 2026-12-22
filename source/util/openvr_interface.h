@@ -14,6 +14,7 @@
 #include <set>
 #include <vector>
 #include <map>
+#include <string>
 
 /** Wraps OpenVR system, compositor, pose, action-input, and haptic interfaces. */
 class OpenVRInterface
@@ -22,51 +23,51 @@ class OpenVRInterface
 		/** Application input and haptic actions exposed by this interface. */
 		typedef enum
 		{
-			INPUT_GRIP,          ///< Grip button state.
-			INPUT_MENU,          ///< Menu button state.
-			INPUT_SYSTEM,        ///< System button state.
-			INPUT_PADCLICK,      ///< Touchpad click state.
-			INPUT_ANALOG,        ///< Analog touchpad input.
-			INPUT_TRIGGER,       ///< Trigger button state.
-			INPUT_TRIGGER_VALUE, ///< Analog trigger value.
-			HAPTIC_LEFT,         ///< Left-controller haptic output.
-			HAPTIC_RIGHT         ///< Right-controller haptic output.
+			INPUT_GRIP,               ///< Grip button state.
+			INPUT_MENU,               ///< Menu button state.
+			INPUT_SYSTEM,             ///< System button state.
+			INPUT_PADCLICK,           ///< Touchpad click state.
+			INPUT_ANALOG,             ///< Analog touchpad input.
+			INPUT_TRIGGER,            ///< Trigger button state.
+			INPUT_TRIGGER_VALUE,      ///< Analog trigger value.
+			HAPTIC_LEFT,              ///< Left-controller haptic output.
+			HAPTIC_RIGHT              ///< Right-controller haptic output.
 		}
 		input_action_t;
 
 		/** Press and release edges for a digital control. */
 		typedef struct
 		{
-			bool pressed; ///< True when the control was pressed.
-			bool released; ///< True when the control was released.
+			bool pressed;             ///< True when the control was pressed.
+			bool released;            ///< True when the control was released.
 		}
 		button_state_t;
 
 		/** Digital button state combined with an analog value. */
 		typedef struct
 		{
-			button_state_t button; ///< Digital press and release state.
-			float value; ///< Analog control value.
+			button_state_t button;    ///< Digital press and release state.
+			float value;              ///< Analog control value.
 		}
 		throttle_state_t;
 
 		/** Touchpad click, touch, and position state. */
 		typedef struct
 		{
-			button_state_t button; ///< Click press and release state.
-			bool touched; ///< Whether the touchpad is currently touched.
-			glm::vec2 position; ///< Normalized touchpad position.
+			button_state_t button;    ///< Click press and release state.
+			bool touched;             ///< Whether the touchpad is currently touched.
+			glm::vec2 position;       ///< Normalized touchpad position.
 		}
 		pad_state_t;
 
 		/** Snapshot of the controller inputs used by the application. */
 		typedef struct
 		{
-			button_state_t system; ///< System button state.
-			button_state_t menu; ///< Menu button state.
-			button_state_t grip; ///< Grip button state.
+			button_state_t system;    ///< System button state.
+			button_state_t menu;      ///< Menu button state.
+			button_state_t grip;      ///< Grip button state.
 			throttle_state_t trigger; ///< Trigger button and analog value.
-			pad_state_t pad; ///< Touchpad state.
+			pad_state_t pad;          ///< Touchpad state.
 		}
 		input_state_t;
 

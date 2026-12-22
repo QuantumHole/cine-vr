@@ -179,12 +179,12 @@ std::string FileSystem::read_file(const std::string& path) const
 
 std::string FileSystem::temporary_directory(void) const
 {
-	char pathTemplate[] = "/tmp/svg-mesh-regression-XXXXXX";
+	char pathTemplate[] = "/tmp/cine-vr-XXXXXX";
 	char* path = mkdtemp(pathTemplate);
 
 	if (path == nullptr)
 	{
-		throw std::runtime_error("unable to create temporary regression directory");
+		throw std::runtime_error("unable to create temporary directory");
 	}
 	return std::string(path);
 }

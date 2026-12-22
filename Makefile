@@ -58,7 +58,7 @@ OBJECTS := \
 	$(BUILD_DIR)/vertex.o \
 
 OBJCOPY := objcopy
-RESOURCES := $(shell find images shaders -type f -and \( -name '*.glsl' -or -name '*.svg' \))
+RESOURCES := $(shell find images shaders actions -type f -and \( -name '*.glsl' -or -name '*.svg' -or -name '*.json' \))
 RESOURCES_INC := build/resources.inc
 RESOURCES_MAP_INC := build/resources_map.inc
 RESOURCE_OBJECTS := $(patsubst %,$(BUILD_DIR)/%.o,$(RESOURCES))

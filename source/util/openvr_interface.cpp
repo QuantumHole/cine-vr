@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "openvr_interface.h"
+#include "resource_manager.h"
 #include <stdexcept>
 #include <fstream>
 #include <unistd.h>
 #include <iostream>
 #include <string.h>
+#include <cstdlib>
 
 // Convert OpenVR matrix to glm
 static glm::mat4 ConvertSteamVRMatrixToGLMMat(const vr::HmdMatrix34_t& matPose)
@@ -96,17 +98,14 @@ void OpenVRInterface::init(void)
 		throw std::runtime_error("Fehler beim Abrufen des IVRInput-Interfaces.");
 	}
 
-	char action_manifest_path[PATH_MAX];
-	realpath("actions/controller.json", action_manifest_path);
-
-	if (access(action_manifest_path, F_OK) == -1)
-	{
-		throw std::runtime_error("Unable to find controller.json!");
-	}
+	const ResourceManager& rm = ResourceManager::instance();
+	const std::string action_manifest_path = rm.write_resource_file("actions/controller.json");
+	rm.write_resource_file("actions/bindings_vive.json");
+	rm.write_resource_file("actions/bindings_generic.json");
 
 	std::cerr << "Using openvr config file: " << action_manifest_path << std::endl;
 
-	vr::EVRInputError status = vr::VRInput()->SetActionManifestPath(action_manifest_path);
+	vr::EVRInputError status = vr::VRInput()->SetActionManifestPath(action_manifest_path.c_str());
 
 	if (status != vr::VRInputError_None)
 	{
