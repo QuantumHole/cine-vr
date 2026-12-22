@@ -14,7 +14,6 @@
 #include <set>
 #include <vector>
 #include <map>
-#include <string>
 
 /** Wraps OpenVR system, compositor, pose, action-input, and haptic interfaces. */
 class OpenVRInterface
@@ -52,24 +51,22 @@ class OpenVRInterface
 		throttle_state_t;
 
 		/** Touchpad click, touch, and position state. */
-		typedef struct
+		struct pad_state_t
 		{
-			button_state_t button;    ///< Click press and release state.
-			bool touched;             ///< Whether the touchpad is currently touched.
-			glm::vec2 position;       ///< Normalized touchpad position.
-		}
-		pad_state_t;
+			button_state_t button = {false, false}; ///< Click press and release state.
+			bool touched = false;                   ///< Whether the touchpad is currently touched.
+			glm::vec2 position = {0.0f, 0.0f};      ///< Normalized touchpad position.
+		};
 
 		/** Snapshot of the controller inputs used by the application. */
-		typedef struct
+		struct input_state_t
 		{
-			button_state_t system;    ///< System button state.
-			button_state_t menu;      ///< Menu button state.
-			button_state_t grip;      ///< Grip button state.
-			throttle_state_t trigger; ///< Trigger button and analog value.
-			pad_state_t pad;          ///< Touchpad state.
-		}
-		input_state_t;
+			button_state_t system = {};            ///< System button state.
+			button_state_t menu = {};              ///< Menu button state.
+			button_state_t grip = {};              ///< Grip button state.
+			throttle_state_t trigger = {{}, 0.0f}; ///< Trigger button and analog value.
+			pad_state_t pad = {};                  ///< Touchpad state.
+		};
 
 		/** Constructs an uninitialized OpenVR interface wrapper. */
 		OpenVRInterface(void);
@@ -158,9 +155,9 @@ class OpenVRInterface
 		glm::vec3 getButtonPosition(const input_action_t action) const;
 
 		/** Triggers haptic feedback for the requested controller.
-		 * @param input Left- or right-controller haptic action
+		 * @param action Left- or right-controller haptic action
 		 */
-		void haptic(const input_action_t input) const;
+		void haptic(const input_action_t action) const;
 
 		/** Returns the battery charge for a tracked device.
 		 * @param device Tracked-device index

@@ -140,6 +140,11 @@ void Menu::list_files(LinePanel& panel)
 		const std::string ext = fs.extension(full);
 		size_t renderable = 0;
 
+		if (!fs.is_supported(ext))
+		{
+			continue;
+		}
+
 		if (fs.is_video(ext))
 		{
 			ThumbnailStore store(full);

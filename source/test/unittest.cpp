@@ -2,11 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "ansi_string.h"
+#include "unittest.h"
 #include <iostream>
 #include <sstream>
 #include <vector>
-#include "ansi_string.h"
-#include "unittest.h"
+#include <algorithm>
 
 typedef struct unittest_info_t
 {
@@ -54,16 +55,10 @@ static void unittest_print(const unittest_info_t& info)
 
 static size_t unittest_num_fails(void)
 {
-	size_t fails = 0;
-
-	for (const unittest_info_t& info : unittest_info)
-	{
-		if (!info.status)
-		{
-			fails++;
-		}
-	}
-	return fails;
+	return static_cast<size_t>(std::count_if(
+		std::begin(unittest_info),
+		std::end(unittest_info),
+		[](const unittest_info_t& info) { return !info.status; }));
 }
 
 void unittest_init(const std::string& name)

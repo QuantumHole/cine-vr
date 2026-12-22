@@ -486,14 +486,13 @@ static int run_regression_test(void)
 			continue;
 		}
 
-		std::map<std::string, RegressionBaseline>::const_iterator baselinePosition;
-		for (baselinePosition = regressionBaselines.begin(); baselinePosition != regressionBaselines.end(); ++baselinePosition)
-		{
-			if (image_dir + "/" + svgName == baselinePosition->first)
+		const std::map<std::string, RegressionBaseline>::const_iterator baselinePosition = std::find_if(
+			regressionBaselines.cbegin(),
+			regressionBaselines.cend(),
+			[&](const std::pair<const std::string, RegressionBaseline>& entry)
 			{
-				break;
-			}
-		}
+				return image_dir + "/" + svgName == entry.first;
+			});
 
 		if (baselinePosition == regressionBaselines.end())
 		{

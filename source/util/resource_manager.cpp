@@ -78,6 +78,7 @@ std::string ResourceManager::write_resource_file(const std::string& resource_nam
 	}
 
 	FileSystem fs;
+
 	if (m_temp_output_path.empty())
 	{
 		return "";
@@ -97,6 +98,7 @@ std::string ResourceManager::write_resource_file(const std::string& resource_nam
 
 	const std::vector<uint8_t>& data = ResourceManager::instance().get(resource_name);
 	output.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+
 	if (!output)
 	{
 		throw std::runtime_error("Unable to write temporary resource: " + output_path);

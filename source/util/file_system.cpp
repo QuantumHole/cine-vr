@@ -122,13 +122,12 @@ std::set<std::string> FileSystem::select_files(const std::string& dir, const boo
 	{
 		const std::string en = ent->d_name;
 		const std::string name = dir + directory_separator + en;
-		const std::string ext = extension(en);
 
 		if ((en != ".") &&
 		    (en != "..") &&
 		    (!en.empty()) &&
-		    (show_hidden || (!show_hidden && (en[0] != '.'))) &&
-		    ((use_files && is_file(name) && is_supported(ext)) ||
+		    (show_hidden || (en[0] != '.')) &&
+		    ((use_files && is_file(name)) ||
 		     (use_dirs && is_directory(name))))
 		{
 			entries.insert(en);

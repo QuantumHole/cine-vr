@@ -180,7 +180,7 @@ std::string OpenVRInterface::name(const vr::TrackedDeviceIndex_t device) const
 
 	char* pchBuffer = new char[ unRequiredBufferLen ];
 
-	unRequiredBufferLen = vr::VRSystem()->GetStringTrackedDeviceProperty(device, vr::Prop_RenderModelName_String, pchBuffer, unRequiredBufferLen, nullptr);
+	vr::VRSystem()->GetStringTrackedDeviceProperty(device, vr::Prop_RenderModelName_String, pchBuffer, unRequiredBufferLen, nullptr);
 	std::string name = pchBuffer;
 
 	delete [] pchBuffer;
