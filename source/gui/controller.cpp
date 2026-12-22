@@ -40,9 +40,9 @@ void Controller::init_line(void)
 	m_line.init_vertices(vertices, indices, GL_LINES);
 }
 
-void Controller::init(const std::string& model_name)
+void Controller::init(const std::string& name)
 {
-	m_body.init_openvr_model(model_name);
+	m_body.init_openvr_model(name);
 	init_line();
 }
 

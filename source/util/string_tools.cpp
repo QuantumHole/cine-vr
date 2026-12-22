@@ -6,9 +6,9 @@
 #include <algorithm>
 
 // Trim from both ends
-std::string trim(const std::string& t)
+std::string trim(const std::string& text)
 {
-	std::string s(t);
+	std::string s(text);
 
 	// Trim from the end (in place)
 	s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char ch) {

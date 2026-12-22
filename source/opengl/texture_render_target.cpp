@@ -18,7 +18,7 @@ TextureRenderTarget::~TextureRenderTarget(void)
 	remove();
 }
 
-bool TextureRenderTarget::attach_texture(const GLuint texture, const glm::uvec2& size)
+bool TextureRenderTarget::attach_texture(const GLuint a_texture, const glm::uvec2& a_size)
 {
 	if (m_framebuffer_id == 0)
 	{
@@ -26,7 +26,7 @@ bool TextureRenderTarget::attach_texture(const GLuint texture, const glm::uvec2&
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer_id);
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, a_texture, 0);
 	const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -35,8 +35,8 @@ bool TextureRenderTarget::attach_texture(const GLuint texture, const glm::uvec2&
 		return false;
 	}
 
-	m_texture_id = texture;
-	m_size = size;
+	m_texture_id = a_texture;
+	m_size = a_size;
 	return true;
 }
 

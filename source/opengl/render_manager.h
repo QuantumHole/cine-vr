@@ -19,18 +19,17 @@ class RenderManager
 {
 	private:
 		/** Internal description of one drawable object or group. */
-		typedef struct
+		struct renderable_t
 		{
-			bool is_group; ///< Whether this renderable references child renderables.
-			bool active; ///< Whether this renderable is enabled for drawing.
-			bool deleted; ///< Whether this handle has been invalidated.
-			bool draw_all; ///< Whether all shapes in the shape set should be drawn.
-			size_t shapeset; ///< Shape-set identifier used by this renderable.
-			std::vector<size_t> textures; ///< Texture identifiers bound while drawing.
-			std::vector<size_t> children; ///< Child renderable identifiers for a group.
-			size_t shader; ///< Shader-program identifier used to draw this renderable.
-		}
-		renderable_t;
+			bool is_group = false;             ///< Whether this renderable references child renderables.
+			bool active = true;                ///< Whether this renderable is enabled for drawing.
+			bool deleted = false;              ///< Whether this handle has been invalidated.
+			bool draw_all = false;             ///< Whether all shapes in the shape set should be drawn.
+			size_t shapeset = 0;               ///< Shape-set identifier used by this renderable.
+			std::vector<size_t> textures = {}; ///< Texture identifiers bound while drawing.
+			std::vector<size_t> children = {}; ///< Child renderable identifiers for a group.
+			size_t shader = 0;                 ///< Shader-program identifier used to draw this renderable.
+		};
 
 		std::vector<std::unique_ptr<ShapeSet> > m_shapes;        ///< Shape sets owned by the manager.
 		std::map<size_t, std::unique_ptr<Texture> > m_textures;  ///< Textures indexed by manager identifiers.
@@ -229,12 +228,12 @@ class RenderManager
 		 * @param set shape set index.
 		 * @param index shape index in shape set.
 		 * @param matrix transformation matrix.
-		 * @param instance instance ID.
+		 * @param a_instance instance ID.
 		 */
 		void set_transform(const size_t set,
 		                   const size_t index,
 		                   const glm::mat4& matrix,
-		                   const size_t instance = 0);
+		                   const size_t a_instance = 0);
 		/** Sets the transform applied to every shape in a shape set.
 		 * @param set Shape-set identifier
 		 * @param matrix Transform matrix to apply

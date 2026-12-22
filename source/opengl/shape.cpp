@@ -55,9 +55,9 @@ void Shape::remove(void)
 	m_ebo.remove();
 }
 
-void Shape::set_instances(const size_t instances)
+void Shape::set_instances(const size_t inst)
 {
-	m_instances = instances;
+	m_instances = inst;
 	std::vector<glm::mat4> transforms(m_instances, glm::mat4(1.0));
 	m_vbo_instances.load_data(transforms);
 }

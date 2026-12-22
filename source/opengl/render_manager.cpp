@@ -311,14 +311,14 @@ void RenderManager::set_textures(const size_t id, const std::vector<size_t>& tex
 void RenderManager::set_transform(const size_t set,
                                   const size_t index,
                                   const glm::mat4& matrix,
-                                  const size_t instance)
+                                  const size_t a_instance)
 {
 	if ((set >= m_shapes.size()) || (m_shapes[set] == nullptr))
 	{
 		throw std::runtime_error("invalid shape set");
 	}
 
-	m_shapes[set]->set_transform(index, matrix, instance);
+	m_shapes[set]->set_transform(index, matrix, a_instance);
 }
 
 void RenderManager::set_shape_set_transform(const size_t set, const glm::mat4& matrix)

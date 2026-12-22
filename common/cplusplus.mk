@@ -223,10 +223,11 @@ clean:
 	rm -rf $(ANALYSIS_DIR)
 
 analyze: clean | $(ANALYSIS_DIR)
-	cppcheck \
+	@cppcheck \
 		--enable=all \
 		--force \
 		--inconclusive \
+		--check-level=exhaustive \
 		--output-file=cppcheck.log \
 		--output-format=xmlv3 \
 		--std=c++14 \
@@ -236,6 +237,7 @@ analyze: clean | $(ANALYSIS_DIR)
 		--suppress='*:/usr/include/*' \
 		--suppress='*:/usr/local/include/*' \
 		--suppress=missingIncludeSystem \
+		--suppress=functionStatic \
 		$(INCLUDES) \
 		source
 
@@ -243,7 +245,7 @@ all-defines:
 	@echo | $(CXX) -dM -E -x c++ $(CXXFLAGS) - | sort
 
 all-warnings:
-	$(CXX) $(CXXFLAGS) -Q --help=warnings
+	@$(CXX) $(CXXFLAGS) -Q --help=warnings
 
 $(ANALYSIS_DIR):
 	@echo [dir] $@

@@ -40,7 +40,7 @@ class ShapeSet
 		/** Applies a transform to every shape in the set.
 		 * @param pose Transform matrix to apply
 		 */
-		void set_transform(const glm::mat4& pose);
+		void set_transform(const glm::mat4& pose) const;
 
 		/** Applies a transform to one shape instance.
 		 * @param index Index of the shape in this set

@@ -13,10 +13,10 @@
 class NodeXML
 {
 	private:
-		std::string m_tag; ///< Element tag name.
-		std::string m_content; ///< Text content of the element.
+		std::string m_tag;                               ///< Element tag name.
+		std::string m_content;                           ///< Text content of the element.
 		std::map<std::string, std::string> m_attributes; ///< Element attributes indexed by name.
-		std::vector<NodeXML> m_children; ///< Child elements in document order.
+		std::vector<NodeXML> m_children;                 ///< Child elements in document order.
 
 		/** Constructs a node with the specified tag name.
 		 * @param name XML element tag
@@ -28,6 +28,7 @@ class NodeXML
 		 * @return Formatted XML text
 		 */
 		std::string print(const size_t level) const;
+
 		/** Converts a node from the underlying XML parser representation.
 		 * @param node Opaque XML parser node pointer
 		 * @return Converted element and its descendants
@@ -37,26 +38,32 @@ class NodeXML
 	public:
 		/** Constructs an empty XML node. */
 		explicit NodeXML(void);
+
 		/** Returns this element's tag name.
 		 * @return Constant reference to the tag
 		 */
 		const std::string& tag(void) const;
+
 		/** Returns this element's text content.
 		 * @return Constant reference to the content
 		 */
 		const std::string& content(void) const;
+
 		/** Returns this element's attributes.
 		 * @return Constant reference to the attribute map
 		 */
 		const std::map<std::string, std::string>& attributes(void) const;
+
 		/** Returns this element's child nodes.
 		 * @return Constant reference to the child-node vector
 		 */
 		const std::vector<NodeXML>& children(void) const;
+
 		/** Parses XML document text and assigns its root element to this node.
-		 * @param content XML document text
+		 * @param text XML document text
 		 */
-		void parse(const std::string& content);
+		void parse(const std::string& text);
+
 		/** Serializes this node tree to XML text.
 		 * @return Formatted XML document text
 		 */

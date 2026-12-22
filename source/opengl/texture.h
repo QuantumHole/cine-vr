@@ -23,9 +23,9 @@ class Texture
 		GLuint m_depth;    ///< Number of slices for a 3D texture.
 
 		/** Creates the OpenGL texture object and selects its texture unit.
-		 * @param slot Texture unit index
+		 * @param a_slot Texture unit index
 		 */
-		void init(const GLuint slot);
+		void init(const GLuint a_slot);
 
 	public:
 		/** Constructs an uninitialized texture. */
@@ -37,24 +37,24 @@ class Texture
 		GLuint id(void) const;
 
 		/** Initializes a video texture target.
-		 * @param size Texture dimensions in pixels
-		 * @param slot Texture unit index
+		 * @param a_size Texture dimensions in pixels
+		 * @param a_slot Texture unit index
 		 */
-		void init_video_target(const glm::uvec2& size, const GLuint slot);
+		void init_video_target(const glm::uvec2& a_size, const GLuint a_slot);
 
 		/** Associates an externally created video texture with this object.
-		 * @param id OpenGL texture identifier
-		 * @param size Texture dimensions in pixels
+		 * @param a_id OpenGL texture identifier
+		 * @param a_size Texture dimensions in pixels
 		 */
-		void set_video_target_id(const GLuint id, const glm::uvec2& size);
+		void set_video_target_id(const GLuint a_id, const glm::uvec2& a_size);
 
 		/** Uploads three-dimensional texture data.
 		 * @param data Pixel data for all volume slices
-		 * @param size Texture width, height, and depth in pixels
+		 * @param a_size Texture width, height, and depth in pixels
 		 * @param format OpenGL pixel format
-		 * @param slot Texture unit index
+		 * @param a_slot Texture unit index
 		 */
-		void init_data_3d(const std::vector<uint8_t>& data, const glm::uvec3& size, const GLenum format, const GLuint slot);
+		void init_data_3d(const std::vector<uint8_t>& data, const glm::uvec3& a_size, const GLenum format, const GLuint a_slot);
 
 		/** Returns the texture unit assigned to this texture.
 		 * @return Texture unit index
@@ -68,30 +68,30 @@ class Texture
 
 		/** Uploads two-dimensional pixel data.
 		 * @param data Pixel data to upload
-		 * @param size Texture width and height in pixels
+		 * @param a_size Texture width and height in pixels
 		 * @param format OpenGL pixel format
-		 * @param slot Texture unit index
+		 * @param a_slot Texture unit index
 		 */
-		void init_data(const std::vector<uint8_t>& data, const glm::uvec2& size, const GLenum format, const GLuint slot);
+		void init_data(const std::vector<uint8_t>& data, const glm::uvec2& a_size, const GLenum format, const GLuint a_slot);
 
 		/** Loads an image file into this texture.
 		 * @param file_name Path to the image file
-		 * @param slot Texture unit index
+		 * @param a_slot Texture unit index
 		 * @return Loaded image width and height in pixels
 		 */
-		glm::uvec2 init_image_file(const std::string& file_name, const GLuint slot);
+		glm::uvec2 init_image_file(const std::string& file_name, const GLuint a_slot);
 
 		/** Allocates an empty texture with the requested dimensions.
-		 * @param size Texture width and height in pixels
-		 * @param slot Texture unit index
+		 * @param a_size Texture width and height in pixels
+		 * @param a_slot Texture unit index
 		 */
-		void init_dim(const glm::uvec2 size, const GLuint slot);
+		void init_dim(const glm::uvec2 a_size, const GLuint a_slot);
 
 		/** Loads texture data from an OpenVR render model.
 		 * @param name OpenVR render-model name
-		 * @param slot Texture unit index
+		 * @param a_slot Texture unit index
 		 */
-		void init_openvr_model(const std::string& name, const GLuint slot);
+		void init_openvr_model(const std::string& name, const GLuint a_slot);
 
 		/** Binds this texture to its configured texture unit. */
 		void bind(void) const;

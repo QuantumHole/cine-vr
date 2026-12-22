@@ -29,7 +29,7 @@ size_t ShapeSet::add(const std::vector<Vertex>& vertices, const std::vector<GLui
 	return m_shapes.size() - 1;
 }
 
-void ShapeSet::set_transform(const glm::mat4& pose)
+void ShapeSet::set_transform(const glm::mat4& pose) const
 {
 	for (std::vector<std::unique_ptr<Shape> >::const_iterator iter = m_shapes.begin(); iter != m_shapes.end(); ++iter)
 	{

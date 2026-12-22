@@ -31,9 +31,9 @@ const glm::uvec2& Texture::size(void) const
 	return m_size;
 }
 
-void Texture::init(const GLenum slot)
+void Texture::init(const GLenum a_slot)
 {
-	m_slot = slot;
+	m_slot = a_slot;
 	const GLint filter(GL_NEAREST);
 
 	if (!m_id)
@@ -75,7 +75,7 @@ void Texture::init(const GLenum slot)
 	glTexParameterf(m_target, GL_TEXTURE_MAX_ANISOTROPY_EXT, fLargest);
 }
 
-glm::uvec2 Texture::init_image_file(const std::string& file_name, const GLuint slot)
+glm::uvec2 Texture::init_image_file(const std::string& file_name, const GLuint a_slot)
 {
 	ImageFile m_image(file_name);
 
@@ -96,7 +96,7 @@ glm::uvec2 Texture::init_image_file(const std::string& file_name, const GLuint s
 		default:
 			throw std::runtime_error("unsupported color depth");
 	}
-	init(slot);
+	init(a_slot);
 
 	if (m_format == GL_RED)
 	{
@@ -136,17 +136,17 @@ glm::uvec2 Texture::init_image_file(const std::string& file_name, const GLuint s
 	return m_size;
 }
 
-void Texture::init_dim(const glm::uvec2 size, const GLuint slot)
+void Texture::init_dim(const glm::uvec2 a_size, const GLuint a_slot)
 {
 	if (m_id)
 	{
 		remove();
 	}
 
-	m_size = size;
+	m_size = a_size;
 	m_depth = 0;
 	m_target = GL_TEXTURE_2D;
-	init(slot);
+	init(a_slot);
 
 	if ((m_size.x > 0) && (m_size.y > 0))
 	{
@@ -155,39 +155,39 @@ void Texture::init_dim(const glm::uvec2 size, const GLuint slot)
 	}
 }
 
-void Texture::init_video_target(const glm::uvec2& size, const GLuint slot)
+void Texture::init_video_target(const glm::uvec2& a_size, const GLuint a_slot)
 {
 	if (m_id)
 	{
 		remove();
 	}
-	m_size = size;
+	m_size = a_size;
 	m_format = GL_RGBA;
-	init(slot);
+	init(a_slot);
 	glTexImage2D(m_target, 0, GL_RGBA8,
-	             static_cast<GLsizei>(size.x), static_cast<GLsizei>(size.y),
+	             static_cast<GLsizei>(m_size.x), static_cast<GLsizei>(m_size.y),
 	             0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 }
 
-void Texture::set_video_target_id(const GLuint id, const glm::uvec2& size)
+void Texture::set_video_target_id(const GLuint a_id, const glm::uvec2& a_size)
 {
-	m_id = id;
-	m_size = size;
+	m_id = a_id;
+	m_size = a_size;
 	m_target = GL_TEXTURE_2D;
 	m_format = GL_RGBA;
 }
 
-void Texture::init_data(const std::vector<uint8_t>& data, const glm::uvec2& size, const GLenum format, const GLuint slot)
+void Texture::init_data(const std::vector<uint8_t>& data, const glm::uvec2& a_size, const GLenum format, const GLuint a_slot)
 {
 	if (m_id)
 	{
 		remove();
 	}
 
-	m_size = size;
+	m_size = a_size;
 	m_depth = 1;
 	m_target = GL_TEXTURE_2D;
-	init(slot);
+	init(a_slot);
 
 	if ((m_size.x == 0) && (m_size.y == 0))
 	{
@@ -207,19 +207,23 @@ void Texture::init_data(const std::vector<uint8_t>& data, const glm::uvec2& size
 	glPixelStorei(GL_UNPACK_ALIGNMENT, unpack_alignment);
 }
 
-void Texture::init_data_3d(const std::vector<uint8_t>& data, const glm::uvec3& size, const GLenum format, const GLuint slot)
+void Texture::init_data_3d(
+	const std::vector<uint8_t>& data,
+	const glm::uvec3& a_size,
+	const GLenum format,
+	const GLuint a_slot)
 {
 	if (m_id)
 	{
 		remove();
 	}
 
-	m_size = glm::uvec2(size.x, size.y);
-	m_depth = size.z;
+	m_size = glm::uvec2(a_size.x, a_size.y);
+	m_depth = a_size.z;
 	m_target = GL_TEXTURE_3D;
-	init(slot);
+	init(a_slot);
 
-	if ((size.x == 0) || (size.y == 0) || (size.z == 0))
+	if ((a_size.x == 0) || (a_size.y == 0) || (a_size.z == 0))
 	{
 		return;
 	}
@@ -227,12 +231,12 @@ void Texture::init_data_3d(const std::vector<uint8_t>& data, const glm::uvec3& s
 	glGetIntegerv(GL_UNPACK_ALIGNMENT, &unpack_alignment);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glTexImage3D(m_target, 0, internal_format,
-	             static_cast<GLsizei>(size.x), static_cast<GLsizei>(size.y), static_cast<GLsizei>(size.z),
+	             static_cast<GLsizei>(a_size.x), static_cast<GLsizei>(a_size.y), static_cast<GLsizei>(a_size.z),
 	             0, format, GL_UNSIGNED_BYTE, data.data());
 	glPixelStorei(GL_UNPACK_ALIGNMENT, unpack_alignment);
 }
 
-void Texture::init_openvr_model(const std::string& name, const GLuint slot)
+void Texture::init_openvr_model(const std::string& name, const GLuint a_slot)
 {
 	vr::RenderModel_t* model;
 	vr::RenderModel_TextureMap_t* texture;
@@ -276,7 +280,7 @@ void Texture::init_openvr_model(const std::string& name, const GLuint slot)
 		throw std::runtime_error(s.str());
 	}
 
-	init(slot);
+	init(a_slot);
 	glTexImage2D(m_target, 0, internal_format, texture->unWidth, texture->unHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, texture->rubTextureMapData);
 
 	vr::VRRenderModels()->FreeRenderModel(model);

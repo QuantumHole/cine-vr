@@ -113,9 +113,9 @@ struct RegressionBaseline
 
 struct RgbImage
 {
-	png_uint_32 width;
-	png_uint_32 height;
-	std::vector<png_byte> pixels;
+	png_uint_32 width = 0;
+	png_uint_32 height = 0;
+	std::vector<png_byte> pixels = {};
 };
 
 static const std::map<std::string, RegressionBaseline> regressionBaselines = {
@@ -187,16 +187,16 @@ static GLuint create_program(void)
 		"uniform float maxLayer;\n"
 		"out vec4 vertexColor;\n"
 		"void main() { gl_Position = vec4(position.xy, 0.95 - 1.9 * position.z / maxLayer, 1.0); vertexColor = color; }\n";
-	static const char* fragmentSource =
-		"#version 330 core\n"
-		"in vec4 vertexColor;\n"
-		"out vec4 fragmentColor;\n"
-		"void main() { fragmentColor = vertexColor; }\n";
 	const GLuint vertexShader = compile_shader(GL_VERTEX_SHADER, vertexSource);
 	GLuint fragmentShader = 0;
 
 	try
 	{
+		static const char* fragmentSource =
+			"#version 330 core\n"
+			"in vec4 vertexColor;\n"
+			"out vec4 fragmentColor;\n"
+			"void main() { fragmentColor = vertexColor; }\n";
 		fragmentShader = compile_shader(GL_FRAGMENT_SHADER, fragmentSource);
 	}
 	catch (...)
@@ -479,7 +479,7 @@ static int run_regression_test(void)
 	std::vector<std::string> failures;
 	GLFWSession context(imageSize);
 
-	for (std::string svgName: svgFiles)
+	for (const std::string& svgName: svgFiles)
 	{
 		if (!fs.is_vector(fs.extension(svgName)))
 		{

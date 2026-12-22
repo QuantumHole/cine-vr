@@ -707,7 +707,7 @@ static std::string::const_iterator getNextDashItem(std::string::const_iterator s
 	// Skip white spaces and commas
 	while (*s && (isspace(*s) || *s == ','))
 	{
-		s++;
+		++s;
 	}
 	// Advance until whitespace, comma or end.
 	while (*s && (!isspace(*s) && *s != ','))
@@ -716,7 +716,7 @@ static std::string::const_iterator getNextDashItem(std::string::const_iterator s
 		{
 			it[n++] = *s;
 		}
-		s++;
+		++s;
 	}
 	it[n++] = '\0';
 	return s;
@@ -1165,7 +1165,6 @@ static void pathArcTo(std::vector<glm::vec2>& pts,
 static std::vector<std::string> parsePathDescription(const std::string& path)
 {
 	std::vector<std::string> result;
-	std::string token;
 	std::regex pattern(R"([MmLlHhVvCcSsQqTtAaZz]|[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?)");
 
 	std::string::const_iterator it = path.cbegin();
@@ -2166,7 +2165,7 @@ static void parse_node(const NodeXML& node,
 		document.shapes.push_back(transform_shape(plist, attrib));
 	}
 
-	for (std::vector<NodeXML>::const_iterator n = node.children().begin(); n != node.children().end(); n++)
+	for (std::vector<NodeXML>::const_iterator n = node.children().begin(); n != node.children().end(); ++n)
 	{
 		std::vector<const NodeXML*> childAncestors = ancestors;
 		childAncestors.push_back(&node);
