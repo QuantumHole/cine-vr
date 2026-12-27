@@ -51,14 +51,12 @@ class IncludeCleaner:
         compiler="g++",
         standard="c++17",
         flags=None,
-        apply=False,
         transitive=False,
         verbose=False
     ):
         self.compiler = compiler
         self.standard = standard
         self.flags = self.normalize_flags(flags or [])
-        self.apply = apply
         self.transitive = transitive
         self.verbose = verbose
 
@@ -488,27 +486,12 @@ class IncludeCleaner:
 
         log("Final syntax check: OK")
 
-        if not self.apply:
-
-            log("Dry-run: changes NOT written.")
-            return
-
-        backup = path.with_suffix(path.suffix + ".bak")
-
-        if backup.exists():
-            log(f"ERROR: Backup already exists: {backup}")
-            log("Original file remains unchanged.")
-            return
-
-        shutil.copy2(path, backup)
-
         path.write_text(
             content,
             encoding="utf-8"
         )
 
         log(f"Written: {path}")
-        log(f"Backup:  {backup}")
 
 def collect_files(paths, recursive=False, excludes=None):
 
@@ -588,12 +571,6 @@ def main():
     )
 
     parser.add_argument(
-        "--apply",
-        action="store_true",
-        help="Apply changes"
-    )
-
-    parser.add_argument(
         "--verbose",
         action="store_true"
     )
@@ -619,7 +596,6 @@ def main():
         compiler=args.compiler,
         standard=args.std,
         flags=flags,
-        apply=args.apply,
         transitive=args.transitive,
         verbose=args.verbose
     )

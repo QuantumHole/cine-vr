@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <fstream>
 #include <stdexcept>
+#include <functional>
 
 #include <unistd.h>
 #include <pwd.h>

@@ -242,7 +242,7 @@ analyze: clean | $(ANALYSIS_DIR)
 		source
 
 optimize-includes:
-	python common/include-cleaner.py --std c++14 --transitive --recursive --apply -Isource source
+	python common/include-cleaner.py --std c++14 --transitive --recursive -Isource source
 
 all-defines:
 	@echo | $(CXX) -dM -E -x c++ $(CXXFLAGS) - | sort
