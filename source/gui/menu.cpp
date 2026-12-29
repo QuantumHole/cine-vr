@@ -11,6 +11,7 @@
 #include "progress_bar.h"
 #include "database/thumbnail_store.h"
 #include "list_element.h"
+#include "util/timetools.h"
 
 #include <algorithm>
 #include <glm/gtc/type_ptr.hpp>
@@ -155,14 +156,8 @@ void Menu::list_files(LinePanel& panel)
 			{
 				float duration = 0.0f;
 				database.read_video(full, duration);
-				const unsigned int total_seconds = static_cast<unsigned int>(std::max(0.0f, duration));
-				const unsigned int hours = total_seconds / 3600;
-				const unsigned int minutes = (total_seconds / 60) % 60;
-				const unsigned int seconds = total_seconds % 60;
-				std::ostringstream duration_text;
-				duration_text << std::setfill('0') << std::setw(2) << hours << ":"
-				              << std::setw(2) << minutes << ":" << std::setw(2) << seconds;
-				renderable = element.create_list_element(*iter, 0, &thumbnail, duration_text.str(), &preview_texture);
+				const std::string duration_text = timestamp(static_cast<double>(duration));
+				renderable = element.create_list_element(*iter, 0, &thumbnail, duration_text, &preview_texture);
 
 				if (preview_texture > 0)
 				{

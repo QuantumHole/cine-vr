@@ -8,6 +8,8 @@
 #include "database/thumbnail_store.h"
 #include "font_renderer.h"
 #include "util/file_system.h"
+#include "util/timetools.h"
+
 #include <algorithm>
 #include <iomanip>
 #include <iostream>
@@ -297,17 +299,10 @@ void ProgressBar::update_tooltip(const float position)
 
 	if (second != m_tooltip_second)
 	{
-		const unsigned long long hours = total_seconds / 3600;
-		const unsigned int minutes = static_cast<unsigned int>((total_seconds / 60) % 60);
-		const unsigned int seconds = static_cast<unsigned int>(total_seconds % 60);
-		std::ostringstream text;
-		text << std::setfill('0')
-		     << std::setw(2) << hours << ":"
-		     << std::setw(2) << minutes << ":"
-		     << std::setw(2) << seconds;
+		const std::string text = timestamp(static_cast<double>(position));
 
 		std::vector<uint32_t> glyphs;
-		FontRenderer::instance().render_text(text.str(), glyphs);
+		FontRenderer::instance().render_text(text, glyphs);
 		const size_t glyph_width = glyphs.size() / FontRenderer::font_size;
 		const size_t visible_width = std::min<size_t>(glyph_width, text_width);
 		std::vector<uint8_t> pixels(text_width * FontRenderer::font_size* sizeof(uint32_t), 0);

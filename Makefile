@@ -52,6 +52,7 @@ OBJECTS := \
 	$(BUILD_DIR)/texture_render_target.o \
 	$(BUILD_DIR)/thumbnail_generator.o \
 	$(BUILD_DIR)/thumbnail_store.o \
+	$(BUILD_DIR)/timetools.o \
 	$(BUILD_DIR)/toggle_button.o \
 	$(BUILD_DIR)/vao.o \
 	$(BUILD_DIR)/vbo.o \
