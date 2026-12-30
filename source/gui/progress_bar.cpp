@@ -17,8 +17,11 @@
 #include <sstream>
 #include <stdexcept>
 
-static const float tex2shape = 0.01f;
-// static const glm::vec2 svg_size = glm::vec2(605.0f, 29.0f);
+// target sizes for all elements of progress bar
+// aspect ratio should always be preserved.
+static const float progress_width = 6.0f;    // width of progress bar in 3D space
+static const float preview_height = 0.3f;    // height of preview bar in 3D space
+static const float cursor_height = 0.4f;    // height of progress bar cursor in 3D space
 static const size_t text_width = 4 * FontRenderer::font_size;
 
 ProgressBar::ProgressBar(
@@ -50,7 +53,6 @@ ProgressBar::ProgressBar(
 	m_preview_slice(0.0f),
 	m_preview_size(preview_size),
 	m_progress_size(0.0f, 0.0f),
-	// m_cursor_size(0.0f, 0.0f),
 	m_tooltip_size(0.0f, 0.0f),
 	m_tooltip_text_size(0.0f, 0.0f),
 	m_tooltip_image_size(0.0f, 0.0f),
@@ -64,20 +66,26 @@ ProgressBar::ProgressBar(
 
 	if (preview > 0)
 	{
-		m_progress_size = tex2shape * glm::vec2(600.0f, 30.0f);
+		const glm::vec3 size = m_renderer.texture(preview).size();
+		const float scale = preview_height / size.y;
+		m_progress_size = scale * size;
 		m_background_uses_texture = true;
 	}
 	else if (fs.is_image(extbar))
 	{
 		init_texture(imagebar);
-		m_progress_size = tex2shape * glm::vec2(texture().size());
+		const glm::vec2 size = glm::vec2(texture().size());
+		const float scale = preview_height / size.y;
+		m_progress_size = scale * size;
 		m_background_uses_texture = true;
 	}
 	else if (fs.is_vector(extbar))
 	{
 		const GraphicsSVG svg(imagebar);
 		m_background_shape_set = m_renderer.upload_shape_set(svg.shapes());
-		m_progress_size = tex2shape * svg.size();
+		const glm::vec2 size = svg.size();
+		const float scale = progress_width / size.x;
+		m_progress_size = scale * size;
 		const float svg_scale = 0.5f * m_progress_size.x;
 		m_background_transform = glm::scale(glm::mat4(1.0f), glm::vec3(svg_scale, svg_scale, 1.0f));
 	}
@@ -117,7 +125,9 @@ ProgressBar::ProgressBar(
 		m_cursor_texture = m_renderer.create_texture();
 		Texture& cursor_texture = m_renderer.texture(m_cursor_texture);
 		cursor_texture.init_image_file(imagecursor, 0);
-		const glm::vec2 cursor_size = tex2shape * glm::vec2(cursor_texture.size());
+		const glm::vec2 size = glm::vec2(cursor_texture.size());
+		const float scale = cursor_height / size.y;
+		const glm::vec2 cursor_size = scale * size;
 		m_cursor_uses_texture = true;
 		m_cursor_texture = texture_id();
 		init_cursor(cursor_size);
@@ -126,9 +136,9 @@ ProgressBar::ProgressBar(
 	{
 		const GraphicsSVG svg(imagecursor);
 		m_cursor_shape_set = m_renderer.upload_shape_set(svg.shapes());
-		glm::vec2 cursor_size;
-		cursor_size.y = m_progress_size.y * (64.0f / 29.0f);
-		cursor_size.x = cursor_size.y * (277.27591f / 832.0f);
+		const glm::vec2 size = svg.size();
+		const float scale = cursor_height / size.y;
+		glm::vec2 cursor_size = scale * size;
 		const float svg_scale = cursor_size.y * 0.5f;
 		m_cursor_transform = glm::scale(glm::mat4(1.0f), glm::vec3(svg_scale, svg_scale, 1.0f));
 		m_cursor_renderable = m_renderer.create_shape_set_renderable(m_cursor_shape_set,
