@@ -18,6 +18,7 @@
 #include <stdexcept>
 
 static const float tex2shape = 0.01f;
+// static const glm::vec2 svg_size = glm::vec2(605.0f, 29.0f);
 static const size_t text_width = 4 * FontRenderer::font_size;
 
 ProgressBar::ProgressBar(
@@ -49,7 +50,7 @@ ProgressBar::ProgressBar(
 	m_preview_slice(0.0f),
 	m_preview_size(preview_size),
 	m_progress_size(0.0f, 0.0f),
-	m_cursor_size(0.0f, 0.0f),
+	// m_cursor_size(0.0f, 0.0f),
 	m_tooltip_size(0.0f, 0.0f),
 	m_tooltip_text_size(0.0f, 0.0f),
 	m_tooltip_image_size(0.0f, 0.0f),
@@ -58,24 +59,25 @@ ProgressBar::ProgressBar(
 	m_background_uses_texture(false),
 	m_cursor_uses_texture(false)
 {
-	const std::string extbar = FileSystem().extension(imagebar);
+	FileSystem fs;
+	const std::string extbar = fs.extension(imagebar);
 
 	if (preview > 0)
 	{
-		m_progress_size = tex2shape * glm::vec2(605.0f, 29.0f);
+		m_progress_size = tex2shape * glm::vec2(600.0f, 30.0f);
 		m_background_uses_texture = true;
 	}
-	else if (FileSystem().is_image(extbar))
+	else if (fs.is_image(extbar))
 	{
 		init_texture(imagebar);
 		m_progress_size = tex2shape * glm::vec2(texture().size());
 		m_background_uses_texture = true;
 	}
-	else if (FileSystem().is_vector(extbar))
+	else if (fs.is_vector(extbar))
 	{
 		const GraphicsSVG svg(imagebar);
 		m_background_shape_set = m_renderer.upload_shape_set(svg.shapes());
-		m_progress_size = tex2shape * glm::vec2(605.0f, 29.0f);
+		m_progress_size = tex2shape * svg.size();
 		const float svg_scale = 0.5f * m_progress_size.x;
 		m_background_transform = glm::scale(glm::mat4(1.0f), glm::vec3(svg_scale, svg_scale, 1.0f));
 	}
@@ -99,7 +101,7 @@ ProgressBar::ProgressBar(
 
 	if (m_background_uses_texture)
 	{
-		background_textures.push_back(preview > 0 ? preview : texture_id());
+		background_textures.push_back((preview > 0) ? preview : texture_id());
 	}
 
 	const size_t shader_id = Application::instance().shader().id();
@@ -108,25 +110,26 @@ ProgressBar::ProgressBar(
 	                                                                 shader_id,
 	                                                                 false);
 
-	const std::string extcursor = FileSystem().extension(imagecursor);
+	const std::string extcursor = fs.extension(imagecursor);
 
-	if (FileSystem().is_image(extcursor))
+	if (fs.is_image(extcursor))
 	{
 		m_cursor_texture = m_renderer.create_texture();
 		Texture& cursor_texture = m_renderer.texture(m_cursor_texture);
 		cursor_texture.init_image_file(imagecursor, 0);
-		m_cursor_size = tex2shape * glm::vec2(cursor_texture.size());
+		const glm::vec2 cursor_size = tex2shape * glm::vec2(cursor_texture.size());
 		m_cursor_uses_texture = true;
 		m_cursor_texture = texture_id();
-		init_cursor(m_cursor_size);
+		init_cursor(cursor_size);
 	}
-	else if (FileSystem().is_vector(extcursor))
+	else if (fs.is_vector(extcursor))
 	{
 		const GraphicsSVG svg(imagecursor);
 		m_cursor_shape_set = m_renderer.upload_shape_set(svg.shapes());
-		m_cursor_size.y = m_progress_size.y * (64.0f / 29.0f);
-		m_cursor_size.x = m_cursor_size.y * (277.27591f / 832.0f);
-		const float svg_scale = m_cursor_size.y * 0.5f;
+		glm::vec2 cursor_size;
+		cursor_size.y = m_progress_size.y * (64.0f / 29.0f);
+		cursor_size.x = cursor_size.y * (277.27591f / 832.0f);
+		const float svg_scale = cursor_size.y * 0.5f;
 		m_cursor_transform = glm::scale(glm::mat4(1.0f), glm::vec3(svg_scale, svg_scale, 1.0f));
 		m_cursor_renderable = m_renderer.create_shape_set_renderable(m_cursor_shape_set,
 		                                                             std::vector<size_t>(),

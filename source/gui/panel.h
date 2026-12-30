@@ -29,36 +29,43 @@ class Panel
 		 * @return Constant reference to the panel transform
 		 */
 		const glm::mat4& pose(void) const;
+
 		/** Returns the shape set used by this panel.
 		 * @return Mutable reference to the shape set
 		 */
 		ShapeSet& shape_set(void) const;
+
 		/** Returns the shape-set identifier.
 		 * @return Shape-set identifier
 		 */
 		size_t shape_set_id(void) const;
+
 		/** Returns the texture identifier.
 		 * @return Texture identifier
 		 */
 		size_t texture_id(void) const;
+
 		/** Returns the panel texture.
 		 * @return Constant reference to the texture
 		 */
 		const Texture& texture(void) const;
+
 		/** Returns the panel texture dimensions.
 		 * @return Constant reference to the texture dimensions in pixels
 		 */
-		const glm::uvec2& tex_size(void) const;
+		const glm::uvec3 tex_size(void) const;
 
 		/** Initializes panel geometry with a solid color.
 		 * @param shape_size Panel dimensions
 		 * @param color Fill color in RGBA components
 		 */
 		void init_shape(const glm::vec2& shape_size, const glm::vec4& color);
+
 		/** Loads a panel texture from an image file.
 		 * @param image_name Image resource name or path
 		 */
 		void init_texture(const std::string& image_name);
+
 		/** Initializes an empty panel texture of the requested dimensions.
 		 * @param tex_size Texture dimensions in pixels
 		 */
@@ -79,6 +86,7 @@ class Panel
 		 * @param action Action reported when the panel is activated
 		 */
 		explicit Panel(const action_t action);
+
 		/** Releases geometry and texture resources owned by the panel. */
 		virtual ~Panel(void);
 
@@ -88,26 +96,32 @@ class Panel
 		 * @param tex_size Texture dimensions in pixels
 		 */
 		void init_area(const glm::vec2& shape_size, const glm::vec4& color, const glm::uvec2& tex_size);
+
 		/** Sets the panel's position and orientation.
 		 * @param pose Transform matrix to apply
 		 */
 		virtual void set_transform(const glm::mat4& pose);
+
 		/** Releases the panel's current render resources. */
 		void clear(void);
+
 		/** Renders text into the panel texture.
 		 * @param text Text to render
 		 */
 		void text(const std::string& text) const;
+
 		/** Draws the panel. */
 		virtual void draw(void) const;
 
 		/** Updates panel state before rendering or interaction. */
 		virtual void update_state(void);
+
 		/** Tests whether the input ray intersects the panel.
 		 * @param input Current UI input state
 		 * @return Intersection details, including whether a hit occurred
 		 */
 		virtual intersection_t intersection(const UiInput& input) const;
+
 		/** Applies an interaction to the panel.
 		 * @param isec Intersection result for this panel
 		 * @param input Current UI input state

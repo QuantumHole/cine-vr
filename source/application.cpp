@@ -308,7 +308,8 @@ void Application::player_open_file(const std::string& file_name)
 	if (fs.is_image(ext))
 	{
 		Texture& image = RenderManager::instance().texture(m_image_texture);
-		const glm::uvec2 image_size = image.init_image_file(file_name, 0);
+		image.init_image_file(file_name, 0);
+		const glm::uvec2 image_size = image.size();
 		const float aspect = static_cast<float>(image_size.x) / static_cast<float>(image_size.y);
 		image.unbind();
 		m_projection.set_aspect(aspect);

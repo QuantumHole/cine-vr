@@ -15,9 +15,7 @@ Texture::Texture(void) :
 	m_id(0),
 	m_slot(0),
 	m_target(GL_TEXTURE_2D),
-	m_format(internal_format),
-	m_size(0, 0),
-	m_depth(0)
+	m_format(internal_format)
 {
 }
 
@@ -26,9 +24,16 @@ GLuint Texture::id(void) const
 	return m_id;
 }
 
-const glm::uvec2& Texture::size(void) const
+const glm::uvec3 Texture::size(void) const
 {
-	return m_size;
+	glm::ivec3 size;
+	glBindTexture(m_target, m_id);
+	glGetTexLevelParameteriv(m_target, 0, GL_TEXTURE_WIDTH,  &size.x);
+	glGetTexLevelParameteriv(m_target, 0, GL_TEXTURE_HEIGHT, &size.y);
+	glGetTexLevelParameteriv(m_target, 0, GL_TEXTURE_DEPTH,  &size.z);
+	glBindTexture(m_target, 0);
+
+	return glm::uvec3(size.x, size.y, size.z);
 }
 
 void Texture::init(const GLenum a_slot)
@@ -75,7 +80,7 @@ void Texture::init(const GLenum a_slot)
 	glTexParameterf(m_target, GL_TEXTURE_MAX_ANISOTROPY_EXT, fLargest);
 }
 
-glm::uvec2 Texture::init_image_file(const std::string& file_name, const GLuint a_slot)
+void Texture::init_image_file(const std::string& file_name, const GLuint a_slot)
 {
 	ImageFile m_image(file_name);
 
@@ -132,8 +137,6 @@ glm::uvec2 Texture::init_image_file(const std::string& file_name, const GLuint a
 	             GL_UNSIGNED_BYTE,
 	             m_image.pixels().data());
 	glPixelStorei(GL_UNPACK_ALIGNMENT, unpack_alignment);
-	m_size = glm::uvec2(m_image.width(), m_image.height());
-	return m_size;
 }
 
 void Texture::init_dim(const glm::uvec2 a_size, const GLuint a_slot)
@@ -143,14 +146,12 @@ void Texture::init_dim(const glm::uvec2 a_size, const GLuint a_slot)
 		remove();
 	}
 
-	m_size = a_size;
-	m_depth = 0;
 	m_target = GL_TEXTURE_2D;
 	init(a_slot);
 
-	if ((m_size.x > 0) && (m_size.y > 0))
+	if ((a_size.x > 0) && (a_size.y > 0))
 	{
-		glTexStorage2D(m_target, 1, GL_RGBA32F, static_cast<GLsizei>(m_size.x), static_cast<GLsizei>(m_size.y));
+		glTexStorage2D(m_target, 1, GL_RGBA32F, static_cast<GLsizei>(a_size.x), static_cast<GLsizei>(a_size.y));
 		glBindImageTexture(m_slot, m_id, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 	}
 }
@@ -161,18 +162,16 @@ void Texture::init_video_target(const glm::uvec2& a_size, const GLuint a_slot)
 	{
 		remove();
 	}
-	m_size = a_size;
 	m_format = GL_RGBA;
 	init(a_slot);
 	glTexImage2D(m_target, 0, GL_RGBA8,
-	             static_cast<GLsizei>(m_size.x), static_cast<GLsizei>(m_size.y),
+	             static_cast<GLsizei>(a_size.x), static_cast<GLsizei>(a_size.y),
 	             0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 }
 
-void Texture::set_video_target_id(const GLuint a_id, const glm::uvec2& a_size)
+void Texture::set_video_target_id(const GLuint a_id)
 {
 	m_id = a_id;
-	m_size = a_size;
 	m_target = GL_TEXTURE_2D;
 	m_format = GL_RGBA;
 }
@@ -184,12 +183,10 @@ void Texture::init_data(const std::vector<uint8_t>& data, const glm::uvec2& a_si
 		remove();
 	}
 
-	m_size = a_size;
-	m_depth = 1;
 	m_target = GL_TEXTURE_2D;
 	init(a_slot);
 
-	if ((m_size.x == 0) && (m_size.y == 0))
+	if ((a_size.x == 0) && (a_size.y == 0))
 	{
 		return;
 	}
@@ -199,8 +196,8 @@ void Texture::init_data(const std::vector<uint8_t>& data, const glm::uvec2& a_si
 	glTexImage2D(m_target,
 	             0,
 	             internal_format,
-	             static_cast<GLsizei>(m_size.x),
-	             static_cast<GLsizei>(m_size.y),
+	             static_cast<GLsizei>(a_size.x),
+	             static_cast<GLsizei>(a_size.y),
 	             0, format,
 	             GL_UNSIGNED_BYTE,
 	             data.data());
@@ -218,8 +215,6 @@ void Texture::init_data_3d(
 		remove();
 	}
 
-	m_size = glm::uvec2(a_size.x, a_size.y);
-	m_depth = a_size.z;
 	m_target = GL_TEXTURE_3D;
 	init(a_slot);
 

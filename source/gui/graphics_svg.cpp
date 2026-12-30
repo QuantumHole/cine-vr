@@ -2984,3 +2984,36 @@ const std::vector<ShapeData>& GraphicsSVG::shapes(void) const
 {
 	return m_shapes;
 }
+
+const glm::vec3 GraphicsSVG::size(void) const
+{
+	if (m_shapes.empty())
+	{
+		return glm::vec3(0, 0, 0);
+	}
+
+	// only consider vertices that are referenced by indices.
+	const ShapeData& s = *m_shapes.begin();
+	const glm::vec3& t = s.vertices[s.indices[0]].position();
+	std::pair<glm::vec3, glm::vec3> bounds(t, t);
+	for (const ShapeData& sd : m_shapes)
+	{
+		if (sd.vertices.empty() || sd.indices.empty())
+		{
+			continue;
+		}
+
+		const std::pair<glm::vec3, glm::vec3> bb = sd.bounding_box();
+		bounds.first.x = std::min(bounds.first.x, bb.first.x);
+		bounds.first.y = std::min(bounds.first.y, bb.first.y);
+		bounds.first.z = std::min(bounds.first.z, bb.first.z);
+		bounds.second.x = std::max(bounds.second.x, bb.second.x);
+		bounds.second.y = std::max(bounds.second.y, bb.second.y);
+		bounds.second.z = std::max(bounds.second.z, bb.second.z);
+	}
+
+	return glm::vec3(
+		fabsf(bounds.second.x - bounds.first.x),
+		fabsf(bounds.second.y - bounds.first.y),
+		fabsf(bounds.second.z - bounds.first.z));
+}

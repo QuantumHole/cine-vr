@@ -228,8 +228,8 @@ void Player::begin_frame(void)
 			m_pending_texture_index = -1;
 			glDeleteSync(m_render_fence);
 			m_render_fence = nullptr;
-			RenderManager::instance().texture(m_video_texture_id).set_video_target_id(
-				m_render_target.texture(), m_render_target.size());
+			RenderManager& rm = RenderManager::instance();
+			rm.texture(m_video_texture_id).set_video_target_id(m_render_target.texture());
 			m_wakeup_cv.notify_one();
 		}
 	}
@@ -544,7 +544,7 @@ void Player::close(void)
 			m_render_fence = nullptr;
 		}
 		glDeleteTextures(2, m_video_textures);
-		RenderManager::instance().texture(m_video_texture_id).set_video_target_id(0, glm::uvec2(0, 0));
+		RenderManager::instance().texture(m_video_texture_id).set_video_target_id(0);
 		m_video_textures[0] = 0;
 		m_video_textures[1] = 0;
 	}

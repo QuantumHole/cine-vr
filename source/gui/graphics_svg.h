@@ -37,6 +37,11 @@ class GraphicsSVG
 		 * @return Constant reference to the stored shapes
 		 */
 		const std::vector<ShapeData>& shapes(void) const;
+
+		/** calculate the size of the bounding box containing all shapes.
+		* @return size of the bounding box.
+		*/
+		const glm::vec3 size(void) const;
 };
 
 #endif

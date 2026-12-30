@@ -36,6 +36,48 @@ struct ShapeData
 		type(shape_type)
 	{
 	}
+
+	/** calculate bounding box containing all shapes.
+	 * @return bounding box.
+	 */
+	const std::pair<glm::vec3, glm::vec3> bounding_box(void) const
+	{
+		if (vertices.empty() || indices.empty())
+		{
+			return std::pair<glm::vec3, glm::vec3>({0, 0, 0}, {0, 0, 0});
+		}
+
+		// only consider vertices that are referenced by indices.
+		const glm::vec3& t = vertices[indices[0]].position();
+		std::pair<glm::vec3, glm::vec3> bounds(t, t);
+		for (size_t k = 1; k < indices.size(); k++)
+		{
+			const GLuint i = indices[k];
+			const Vertex& v = vertices[i];
+			const glm::vec3& p = v.position();
+			bounds.first.x = std::min(bounds.first.x, p.x);
+			bounds.first.y = std::min(bounds.first.y, p.y);
+			bounds.first.z = std::min(bounds.first.z, p.z);
+			bounds.second.x = std::max(bounds.second.x, p.x);
+			bounds.second.y = std::max(bounds.second.y, p.y);
+			bounds.second.z = std::max(bounds.second.z, p.z);
+		}
+
+		return bounds;
+	}
+
+	/** calculate the size of the bounding box containing all shapes.
+	 * @return size of the bounding box.
+	 */
+	const glm::vec3 size(void) const
+	{
+		const std::pair<glm::vec3, glm::vec3> bb = bounding_box();
+		return glm::vec3(
+			fabsf(bb.second.x - bb.first.x),
+			fabsf(bb.second.y - bb.first.y),
+			fabsf(bb.second.z - bb.first.z));
+	}
+
 };
 
 #endif

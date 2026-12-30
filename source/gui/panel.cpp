@@ -90,9 +90,10 @@ const Texture& Panel::texture(void) const
 	return RenderManager::instance().texture(m_texture_id);
 }
 
-const glm::uvec2& Panel::tex_size(void) const
+const glm::uvec3 Panel::tex_size(void) const
 {
-	return texture().size();
+	const glm::uvec2& s = texture().size();
+	return glm::uvec3(s.x, s.y, 0);
 }
 
 void Panel::clear(void)
