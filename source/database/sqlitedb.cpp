@@ -541,19 +541,18 @@ void SQLiteDB::update_database(void) const
 	try
 	{
 		size_t i = 0;
-		run_command("BEGIN EXCLUSIVE");
-
 		while (i < updates.size())
 		{
 			if (version < i + 1)
 			{
 				std::cout << "Updating database to version " << (i + 1) << std::endl;
+				run_command("BEGIN EXCLUSIVE");
 				updates[i]();
+				run_command("COMMIT");
+				run_command("VACUUM");
 			}
 			i++;
 		}
-
-		run_command("COMMIT");
 	}
 	catch (...)
 	{

@@ -62,8 +62,8 @@ class ProgressBar : public Panel
 		 * @param imagecursor file name of the progress bar cursor.
 		 * @param max value reported at the end of the progress bar.
 		 * @param pos current position of the progress bar cursor.
-		 * @param preview Texture ID of an alternative bar texture, or 0 when unavailable
-		 * @param preview_volume Texture ID of the timeline preview volume, or 0 when unavailable
+		 * @param preview Texture ID of the precalculated preview strip, or 0 when unavailable
+		 * @param preview_volume Texture ID of the 3D preview texture, or 0 when unavailable
 		 * @param preview_size Dimensions of the timeline preview volume
 		 */
 		explicit ProgressBar(
