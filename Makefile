@@ -126,10 +126,17 @@ doc: doxygen-doc
 	$(MAKE) doxygen-show
 
 compile-headless:
-	$(MAKE) clean && $(MAKE) -j gnu && $(MAKE) clean && $(MAKE) -j llvm
+	$(MAKE) clean && \
+	$(MAKE) -j $(NPROCS) gnu && \
+	$(MAKE) clean && \
+	$(MAKE) -j $(NPROCS) llvm
 
 compile:
-	clear && $(MAKE) clean && $(MAKE) -j gnu && $(MAKE) clean && $(MAKE) -j llvm
+	clear && \
+	$(MAKE) clean && \
+	$(MAKE) -j $(NPROCS) gnu && \
+	$(MAKE) clean && \
+	$(MAKE) -j $(NPROCS) llvm
 
 run: compile
 	./$(TARGET)

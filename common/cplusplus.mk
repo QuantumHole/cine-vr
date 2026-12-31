@@ -206,21 +206,24 @@ endif
 
 all:
 	@test -n "$(SCAN_BUILD)" || { echo "scan-build not found; install clang-tools"; exit 127; }
-	$(SCAN_BUILD) -o $(ANALYSIS_DIR) --use-cc="$(CC)" --use-c++="$(CXX)" $(MAKE) $(TARGET) COMPILER=$(COMPILER)
+	@$(SCAN_BUILD) -o $(ANALYSIS_DIR) --use-cc="$(CC)" --use-c++="$(CXX)" $(MAKE) $(TARGET) COMPILER=$(COMPILER)
 
 gnu:
-	CC="gcc" CXX="g++" $(MAKE) all CC="gcc" CXX="g++" COMPILER="gnu"
+	@CC="gcc" CXX="g++" $(MAKE) all CC="gcc" CXX="g++" COMPILER="gnu"
 
 llvm:
-	CC="clang" CXX="clang++" $(MAKE) all CC="clang" CXX="clang++" COMPILER="llvm"
+	@CC="clang" CXX="clang++" $(MAKE) all CC="clang" CXX="clang++" COMPILER="llvm"
 
 format:
-	find $(PROJECT_ROOT) -type f \( -name '*.cpp' -o -name '*.c' -o -name '*.h' \) -exec uncrustify --replace --no-backup -c $(PROJECT_ROOT)/common/uncrustify.cfg {} +
+	@find $(PROJECT_ROOT) \
+		-type f \( -name '*.cpp' -o -name '*.c' -o -name '*.h' \) \
+		-exec uncrustify --replace --no-backup -c $(PROJECT_ROOT)/common/uncrustify.cfg {} +
 
 clean:
-	rm -rf $(BUILD_DIR)
-	rm -f $(TARGET)
-	rm -rf $(ANALYSIS_DIR)
+	@echo "[clean] $(BUILD_DIR) $(TARGET) $(ANALYSIS_DIR)"
+	@rm -rf $(BUILD_DIR)
+	@rm -f $(TARGET)
+	@rm -rf $(ANALYSIS_DIR)
 
 analyze: clean | $(ANALYSIS_DIR)
 	@cppcheck \
