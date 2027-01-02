@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 QuantumHole <QuantumHole@github.com>
+// SPDX-FileCopyrightText: 2026, 2027 QuantumHole <QuantumHole@github.com>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -490,9 +490,9 @@ static int run_regression_test(void)
 			regressionBaselines.cbegin(),
 			regressionBaselines.cend(),
 			[&](const std::pair<const std::string, RegressionBaseline>& entry)
-			{
-				return image_dir + "/" + svgName == entry.first;
-			});
+		{
+			return image_dir + "/" + svgName == entry.first;
+		});
 
 		if (baselinePosition == regressionBaselines.end())
 		{

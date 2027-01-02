@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025, 2026 QuantumHole <QuantumHole@github.com>
+// SPDX-FileCopyrightText: 2025-2027 QuantumHole <QuantumHole@github.com>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -27,6 +27,7 @@ GLuint Texture::id(void) const
 const glm::uvec3 Texture::size(void) const
 {
 	glm::ivec3 size;
+
 	glBindTexture(m_target, m_id);
 	glGetTexLevelParameteriv(m_target, 0, GL_TEXTURE_WIDTH,  &size.x);
 	glGetTexLevelParameteriv(m_target, 0, GL_TEXTURE_HEIGHT, &size.y);

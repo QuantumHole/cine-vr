@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025, 2026 QuantumHole <QuantumHole@github.com>
+// SPDX-FileCopyrightText: 2025-2027 QuantumHole <QuantumHole@github.com>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -93,6 +93,7 @@ const Texture& Panel::texture(void) const
 const glm::uvec3 Panel::tex_size(void) const
 {
 	const glm::uvec2& s = texture().size();
+
 	return glm::uvec3(s.x, s.y, 0);
 }
 

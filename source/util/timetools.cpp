@@ -1,6 +1,7 @@
-// SPDX-FileCopyrightText: 2026 QuantumHole <QuantumHole@github.com>
+// SPDX-FileCopyrightText: 2026, 2027 QuantumHole <QuantumHole@github.com>
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "timetools.h"
 
@@ -24,6 +25,7 @@ std::string timestamp(const double seconds, const bool out_millis)
 	       << std::setw(2) << hours << ":"
 	       << std::setw(2) << minutes << ":"
 	       << std::setw(2) << secs;
+
 	if (out_millis)
 	{
 		result << "," << std::setw(3) << millis;

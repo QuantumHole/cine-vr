@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025, 2026 QuantumHole <QuantumHole@github.com>
+// SPDX-FileCopyrightText: 2025-2027 QuantumHole <QuantumHole@github.com>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -39,8 +39,8 @@ class GraphicsSVG
 		const std::vector<ShapeData>& shapes(void) const;
 
 		/** calculate the size of the bounding box containing all shapes.
-		* @return size of the bounding box.
-		*/
+		 * @return size of the bounding box.
+		 */
 		const glm::vec3 size(void) const;
 };
 

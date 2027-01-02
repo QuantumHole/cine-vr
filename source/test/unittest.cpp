@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 QuantumHole <QuantumHole@github.com>
+// SPDX-FileCopyrightText: 2026, 2027 QuantumHole <QuantumHole@github.com>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -56,9 +56,11 @@ static void unittest_print(const unittest_info_t& info)
 static size_t unittest_num_fails(void)
 {
 	return static_cast<size_t>(std::count_if(
-		std::begin(unittest_info),
-		std::end(unittest_info),
-		[](const unittest_info_t& info) { return !info.status; }));
+								   std::begin(unittest_info),
+								   std::end(unittest_info),
+								   [](const unittest_info_t& info) {
+		return !info.status;
+	}));
 }
 
 void unittest_init(const std::string& name)
